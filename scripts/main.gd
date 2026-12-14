@@ -322,6 +322,9 @@ func _restart() -> void:
     enemy_level = 1
     defeated = 0
     enemy_cooldown = 0.0
+    health_drops.clear()
+    heal_particles.clear()
+    hit_particles.clear()
     game_over = false
     status.text = ""
     _refresh()
