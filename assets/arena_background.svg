@@ -33,5 +33,29 @@
 <g stroke="#455773" opacity=".42" fill="none"><path d="M640 565L-80 720M640 565L120 720M640 565L360 720M640 565L920 720M640 565L1160 720M640 565L1360 720"/><path d="M0 595H1280M0 635H1280M0 680H1280"/></g>
 <ellipse cx="640" cy="580" rx="410" ry="22" fill="#90b5e9" opacity=".08"/>
 <path d="M0 565H1280" stroke="#d2e1f4" stroke-width="1" opacity=".6"/>
+<!-- foreground architecture, worn stone and restrained gothic detail -->
+<g opacity=".92">
+ <path d="M0 210h48v355H0z M1232 210h48v355h-48z" fill="#080d18"/>
+ <path d="M10 210h28v355H10z M1242 210h28v355h-28z" fill="#202b40"/>
+ <path d="M0 210l24-35 24 35z M1232 210l24-35 24 35z" fill="#303b52"/>
+ <path d="M0 248h48 M1232 248h48 M0 530h48 M1232 530h48" stroke="#75829a" stroke-width="3" opacity=".48"/>
+ <path d="M62 290l22 22-22 22-22-22z M1218 290l-22 22 22 22 22-22z" fill="#9a7547" opacity=".38"/>
+ <path d="M70 365h18v132H70z M1192 365h18v132h-18z" fill="#111a2a"/>
+ <path d="M70 365h18 M1192 365h18" stroke="#d0a66c" stroke-width="3" opacity=".45"/>
+</g>
+<g fill="none" stroke="#687994" opacity=".24">
+ <path d="M120 565l-40 155 M280 565l-16 155 M1010 565l22 155 M1160 565l50 155" stroke-width="2"/>
+ <path d="M600 590l-24 18 17 15-29 26 M830 580l18 20-13 17 24 19" stroke-width="2"/>
+</g>
+<g opacity=".42">
+ <path d="M145 118v115 M1135 118v115" stroke="#56647c" stroke-width="4"/>
+ <path d="M128 230h34l-17 35z M1118 230h34l-17 35z" fill="#8a3440"/>
+ <circle cx="145" cy="270" r="7" fill="#e6a65d"/>
+ <circle cx="1135" cy="270" r="7" fill="#e6a65d"/>
+</g>
+<g fill="#ffbd72">
+ <circle cx="130" cy="500" r="2" opacity=".28"/><circle cx="1148" cy="480" r="2" opacity=".32"/>
+ <circle cx="270" cy="535" r="1.6" opacity=".24"/><circle cx="980" cy="530" r="1.8" opacity=".25"/>
+</g>
 <rect width="1280" height="720" fill="url(#vignette)"/>
 </svg>
