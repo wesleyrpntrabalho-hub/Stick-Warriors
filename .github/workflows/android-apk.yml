@@ -91,5 +91,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Stick Warriors build ${{ github.run_number }}
           body: "Atualização automática do jogo. APK e pacote de recursos publicados pelo GitHub Actions."
-          files: build/patch.pck
+          files: |
+            build/patch.pck
+            build/Stick-Warriors-debug.apk
           make_latest: true
