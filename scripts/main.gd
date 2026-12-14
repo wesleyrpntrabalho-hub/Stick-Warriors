@@ -25,8 +25,8 @@ class PieceVisual extends Control:
                 draw_circle(Vector2(cx,h*.53),radius*.45,accent)
             return
         var base := h*.79
-        draw_ellipse(Vector2(cx,base),Vector2(w*.29,h*.075),rim)
-        draw_ellipse(Vector2(cx,base-2),Vector2(w*.25,h*.05),fill)
+        draw_circle(Vector2(cx,base),w*.29,rim)
+        draw_circle(Vector2(cx,base-2),w*.25,fill)
         var kind := piece.to_upper()
         if kind == "P":
             draw_rect(Rect2(cx-w*.07,h*.48,w*.14,h*.23),rim)
