@@ -9,6 +9,7 @@ const PATCH_FILE := "user://latest_patch.pck"
 
 var request_node: HTTPRequest
 var latest_version := ""
+var downloading_patch := false
 
 func _ready() -> void:
     if OS.has_feature("editor"):
@@ -17,7 +18,7 @@ func _ready() -> void:
     request_node.timeout = 30.0
     request_node.max_redirects = 12
     add_child(request_node)
-    request_node.request_completed.connect(_on_release_info_received)
+    request_node.request_completed.connect(_on_request_completed)
     var headers := PackedStringArray([
         "Accept: application/vnd.github+json",
         "User-Agent: Stick-Warriors-Android"
@@ -26,7 +27,13 @@ func _ready() -> void:
     if error != OK:
         push_warning("Stick Warriors updater: não foi possível consultar atualizações.")
 
-func _on_release_info_received(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+    if downloading_patch:
+        _on_patch_downloaded(result, response_code)
+    else:
+        _on_release_info_received(result, response_code, body)
+
+func _on_release_info_received(result: int, response_code: int, body: PackedByteArray) -> void:
     if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
         push_warning("Stick Warriors updater: consulta de versão indisponível.")
         return
@@ -37,12 +44,15 @@ func _on_release_info_received(result: int, response_code: int, _headers: Packed
     if latest_version.is_empty() or latest_version == _read_installed_version():
         return
     request_node.download_file = PATCH_FILE
+    downloading_patch = true
     var error := request_node.request(PATCH_URL, PackedStringArray(["User-Agent: Stick-Warriors-Android"]))
     if error != OK:
+        downloading_patch = false
         request_node.download_file = ""
         push_warning("Stick Warriors updater: não foi possível iniciar o download.")
 
-func _on_patch_downloaded(result: int, response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+func _on_patch_downloaded(result: int, response_code: int) -> void:
+    downloading_patch = false
     request_node.download_file = ""
     if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
         push_warning("Stick Warriors updater: download da atualização falhou.")
