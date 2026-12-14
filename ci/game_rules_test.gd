@@ -22,7 +22,7 @@ func _initialize() -> void:
             castle_found = true
     assert(castle_found, "Castling must be available with the correct rook")
     castle_board[63] = "r"
-    castle_moves = game._legal_chess(castle_board, "w", "K", -1)
+    castle_moves = game._pseudo_chess(castle_board, "w", "K", -1)
     castle_found = false
     for move in castle_moves:
         if move.from == 60 and move.to == 62:
