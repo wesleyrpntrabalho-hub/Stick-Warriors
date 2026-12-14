@@ -544,8 +544,8 @@ func _pseudo_chess(b: Array, color: String, rights: String, ep: int) -> Array:
             if kind in ["R","Q","K"]:
                 dirs.append_array([Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1)])
             for d in dirs:
-                var nr := r + d.x
-                var nc := c + d.y
+                var nr: int = r + d.x
+                var nc: int = c + d.y
                 while _inside(nr, nc):
                     var target: int = nr * 8 + nc
                     if b[target] == ".":
