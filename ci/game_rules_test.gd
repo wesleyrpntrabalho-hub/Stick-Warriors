@@ -15,7 +15,7 @@ func _initialize() -> void:
     castle_board[60] = "K"
     castle_board[4] = "k"
     castle_board[63] = "R"
-    var castle_moves := game._legal_chess(castle_board, "w", "K", -1)
+    var castle_moves := game._pseudo_chess(castle_board, "w", "K", -1)
     var castle_found := false
     for move in castle_moves:
         if move.from == 60 and move.to == 62 and move.get("castle", "") == "K":
