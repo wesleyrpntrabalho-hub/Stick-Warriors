@@ -62,9 +62,9 @@ class PieceVisual extends Control:
             draw_rect(Rect2(cx-w*.025,h*.12,w*.05,h*.20),accent)
             draw_rect(Rect2(cx-w*.11,h*.17,w*.22,h*.045),accent)
 
-const LIGHT := Color("#eee4cf")
-const DARK := Color("#76906f")
-const SELECTED := Color("#e8bd58")
+const LIGHT := Color("#eee7d5")
+const DARK := Color("#4f6878")
+const SELECTED := Color("#e2a93b")
 const HINT := Color("#77c9a0")
 const WHITE_PIECES := {"K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙"}
 const BLACK_PIECES := {"k":"♚","q":"♛","r":"♜","b":"♝","n":"♞","p":"♟"}
