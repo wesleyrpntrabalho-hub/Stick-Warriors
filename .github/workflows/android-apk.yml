@@ -61,6 +61,9 @@ jobs:
       - name: Import project resources
         run: godot --headless --editor --path . --quit --verbose
 
+      - name: Run game startup smoke test
+        run: godot --headless --path . --quit-after 3 --verbose
+
       - name: Create temporary debug signing key
         run: |
           mkdir -p "$HOME/.android"
