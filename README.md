@@ -15,3 +15,15 @@ O workflow em `.github/workflows/android-apk.yml` compila e publica automaticame
 
 ## Observações
 A IA é executada localmente. A força atual é de protótipo e será refinada com testes de partidas e melhorias de busca.
+
+## Materiais de estudo
+
+### Xadrez
+- [Lei do Xadrez em português — Confederação Brasileira de Xadrez (PDF)](https://www.cbx.org.br/files/downloads/Lei_do_Xadrez.pdf)
+- [FIDE Laws of Chess — versão vigente desde 2023](https://handbook.fide.com/chapter/e012023)
+
+### Damas
+- [Regras Oficiais de Jogo de Damas — CBJD (PDF)](https://midiasstoragesec.blob.core.windows.net/001/2019/04/cbjd-regras-damas-010113.pdf)
+- [Guia de Brincadeiras Tradicionais e Jogos de Tabuleiro — Ministério da Educação (PDF)](https://portal.mec.gov.br/images/pdf/guia_de_brincadeiras_tradicionais.pdf)
+
+Os documentos acima são referências para regras. O estudo de aberturas, táticas, combinações e finais será organizado em material didático próprio do aplicativo.
