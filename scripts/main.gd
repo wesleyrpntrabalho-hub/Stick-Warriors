@@ -113,7 +113,7 @@ func _build_hud() -> void:
 
     # Console-style directional cross on the left side.
     _button(root, "▲", Vector2(104, 548), "jump", Color(0.16, 0.25, 0.39), true)
-    _button(root, "▼", Vector2(104, 664), "crouch", Color(0.16, 0.25, 0.39), true)
+    _button(root, "▼", Vector2(104, 650), "crouch", Color(0.16, 0.25, 0.39), true)
     _button(root, "◀", Vector2(46, 606), "left", Color(0.16, 0.25, 0.39), true)
     _button(root, "▶", Vector2(162, 606), "right", Color(0.16, 0.25, 0.39), true)
 
