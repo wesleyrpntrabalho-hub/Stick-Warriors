@@ -1,0 +1,1 @@
+Removed Gradle-only export settings
