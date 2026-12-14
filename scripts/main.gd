@@ -22,8 +22,11 @@ class PieceVisual extends Control:
         var base_rx := unit * 0.30
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         draw_circle(Vector2(cx, base_y + 3), base_rx + 2, Color(0, 0, 0, 0.30))
-        draw_ellipse(Vector2(cx, base_y), Vector2(base_rx, unit * 0.075), edge)
-        draw_ellipse(Vector2(cx, base_y - 2), Vector2(base_rx * 0.88, unit * 0.055), main_color)
+        draw_set_transform(Vector2(cx, base_y), 0.0, Vector2(1.0, 0.42))
+        draw_circle(Vector2.ZERO, base_rx, edge)
+        draw_set_transform(Vector2(cx, base_y - 2), 0.0, Vector2(1.0, 0.42))
+        draw_circle(Vector2.ZERO, base_rx * 0.88, main_color)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         draw_arc(Vector2(cx, base_y - 3), base_rx * 0.78, PI, TAU, 36, shine, 1.5)
         if is_checker:
             var radius := unit * 0.255
