@@ -57,5 +57,45 @@
  <circle cx="130" cy="500" r="2" opacity=".28"/><circle cx="1148" cy="480" r="2" opacity=".32"/>
  <circle cx="270" cy="535" r="1.6" opacity=".24"/><circle cx="980" cy="530" r="1.8" opacity=".25"/>
 </g>
+<!-- monumental gothic arena gate and layered stonework -->
+<g opacity=".88">
+ <path d="M350 505V330Q350 188 640 156Q930 188 930 330V505Z" fill="#080e1b" stroke="#3b4b66" stroke-width="9"/>
+ <path d="M380 505V332Q380 220 640 190Q900 220 900 332V505" fill="none" stroke="#7787a1" stroke-width="3" opacity=".45"/>
+ <path d="M410 505V342Q410 250 640 220Q870 250 870 342V505" fill="none" stroke="#273751" stroke-width="10"/>
+ <path d="M430 505V344Q430 267 640 238Q850 267 850 344V505" fill="none" stroke="#a1b0c7" stroke-width="2" opacity=".28"/>
+ <path d="M620 190l20-38 20 38-20 22z" fill="#c2a16c" opacity=".55"/>
+ <circle cx="640" cy="190" r="9" fill="#f1c77c" opacity=".7"/>
+ <path d="M350 505h-28V320l28-34z M930 505h28V320l-28-34z" fill="#111b2d" stroke="#52617a" stroke-width="4"/>
+ <path d="M315 320h68l-12 14h-44z M897 320h68l-12 14h-44z" fill="#71809a" opacity=".65"/>
+ <path d="M338 505v-145m-10 0h20m-10 0l-10 14m10-14l10 14 M942 505v-145m-10 0h20m-10 0l-10 14m10-14l10 14" stroke="#8997ac" stroke-width="3" opacity=".45"/>
+</g>
+<!-- hanging battle standards -->
+<g>
+ <path d="M250 115v205 M1030 115v205" stroke="#9aa8bd" stroke-width="5" opacity=".65"/>
+ <path d="M253 125h74l-8 95-29 34-29-34z" fill="#451d2b" stroke="#a8795a" stroke-width="3"/>
+ <path d="M1027 125h-74l8 95 29 34 29-34z" fill="#172e4b" stroke="#7d9dbd" stroke-width="3"/>
+ <path d="M290 150l9 18 20 3-15 14 4 20-18-10-18 10 4-20-15-14 20-3z" fill="#d8b77a" opacity=".72"/>
+ <path d="M990 150l9 18 20 3-15 14 4 20-18-10-18 10 4-20-15-14 20-3z" fill="#a9c9ee" opacity=".72"/>
+</g>
+<!-- engraved combat sigil on the stone floor -->
+<g fill="none" stroke="#8194b3" opacity=".17">
+ <ellipse cx="640" cy="610" rx="270" ry="30" stroke-width="3"/>
+ <ellipse cx="640" cy="610" rx="220" ry="22" stroke-width="1.5"/>
+ <path d="M640 578l18 32-18 32-18-32z M370 610h540 M640 580v60" stroke-width="2"/>
+ <path d="M450 598l-18 12 18 12m380-24 18 12-18 12" stroke-width="3"/>
+ <circle cx="640" cy="610" r="12" stroke="#d4ad6d" stroke-width="2"/>
+</g>
+<!-- stone chips, cracks and low ember light -->
+<g fill="#b6c4d8" opacity=".2">
+ <path d="M92 624l18-4-8 8z M180 690l22-5-12 9z M1090 650l20-8-8 12z M1190 602l14-3-6 8z"/>
+ <circle cx="300" cy="660" r="2"/><circle cx="960" cy="688" r="2"/><circle cx="740" cy="675" r="1.5"/>
+</g>
+<g fill="#f0a45e" opacity=".35">
+ <circle cx="110" cy="520" r="3"/><circle cx="1170" cy="510" r="3"/>
+ <circle cx="280" cy="548" r="2"/><circle cx="1000" cy="548" r="2"/>
+</g>
+<!-- layered foreground light shafts -->
+<path d="M250 95L500 548H330Z" fill="#8bbcff" opacity=".035"/>
+<path d="M1030 95L950 548H780Z" fill="#ff7770" opacity=".03"/>
 <rect width="1280" height="720" fill="url(#vignette)"/>
 </svg>
