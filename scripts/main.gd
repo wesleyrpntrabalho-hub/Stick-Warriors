@@ -126,7 +126,7 @@ func _show_home() -> void:
     var glow := ColorRect.new()
     glow.color = Color(0.28, 0.42, 0.31, 0.12)
     glow.position = Vector2(0, 0)
-    glow.size = Vector2(1280, 720)
+    glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.add_child(glow)
     var center := CenterContainer.new()
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -248,7 +248,7 @@ func _build_game_ui() -> void:
     main.add_child(top)
     home_button = Button.new()
     home_button.text = "‹  MENU"
-    home_button.custom_minimum_size = Vector2(116, 42)
+    home_button.custom_minimum_size = Vector2(108, 42)
     top.add_child(home_button)
     home_button.pressed.connect(_show_home)
     title_label = Label.new()
@@ -261,7 +261,7 @@ func _build_game_ui() -> void:
     top.add_child(title_label)
     turn_label = Label.new()
     turn_label.text = "SUA VEZ"
-    turn_label.custom_minimum_size = Vector2(140, 42)
+    turn_label.custom_minimum_size = Vector2(108, 42)
     turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     turn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     turn_label.add_theme_color_override("font_color", Color("#d5c99f"))
@@ -301,9 +301,11 @@ func _build_game_ui() -> void:
         button.add_child(visual)
         piece_visuals.append(visual)
 
-    var controls := HBoxContainer.new()
-    controls.alignment = BoxContainer.ALIGNMENT_CENTER
-    controls.add_theme_constant_override("separation", 10)
+    var controls := GridContainer.new()
+    controls.columns = 2
+    controls.add_theme_constant_override("h_separation", 8)
+    controls.add_theme_constant_override("v_separation", 8)
+    controls.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     main.add_child(controls)
     undo_button = _control_button("↶  DESFAZER")
     controls.add_child(undo_button)
@@ -347,7 +349,7 @@ func _panel_style(color: Color, radius: int) -> StyleBoxFlat:
 func _control_button(text_value: String) -> Button:
     var b := Button.new()
     b.text = text_value
-    b.custom_minimum_size = Vector2(148, 44)
+    b.custom_minimum_size = Vector2(154, 46)
     b.add_theme_font_size_override("font_size", 15)
     var s := _panel_style(Color("#354b3b"), 10)
     b.add_theme_stylebox_override("normal", s)
