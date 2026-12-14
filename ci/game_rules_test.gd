@@ -9,6 +9,36 @@ func _initialize() -> void:
     var chess := game._new_chess_board()
     assert(game._legal_chess(chess, "w", "KQkq", -1).size() == 20, "Chess opening must have 20 legal moves")
 
+    var castle_board := []
+    for i in range(64):
+        castle_board.append(".")
+    castle_board[60] = "K"
+    castle_board[4] = "k"
+    castle_board[63] = "R"
+    var castle_moves := game._legal_chess(castle_board, "w", "K", -1)
+    var castle_found := false
+    for move in castle_moves:
+        if move.from == 60 and move.to == 62 and move.get("castle", "") == "K":
+            castle_found = true
+    assert(castle_found, "Castling must be available with the correct rook")
+    castle_board[63] = "r"
+    castle_moves = game._legal_chess(castle_board, "w", "K", -1)
+    castle_found = false
+    for move in castle_moves:
+        if move.from == 60 and move.to == 62:
+            castle_found = true
+    assert(not castle_found, "Castling must not use the opponent's rook")
+
+    var king_capture_board := []
+    for i in range(64):
+        king_capture_board.append(".")
+    king_capture_board[60] = "K"
+    king_capture_board[4] = "k"
+    king_capture_board[12] = "R"
+    var rook_moves := game._legal_chess(king_capture_board, "w", "", -1)
+    for move in rook_moves:
+        assert(move.to != 4, "A king must never be captured as a legal move")
+
     game.mode = "checkers"
     var checkers := game._new_checkers_board()
     assert(game._legal_checkers(checkers, "w").size() == 7, "Checkers opening must have 7 legal moves")
@@ -19,7 +49,7 @@ func _initialize() -> void:
     capture_board[44] = "w"
     capture_board[35] = "b"
     capture_board[17] = "b"
-    capture_board[40] = "w"
+    capture_board[42] = "w"
     var captures := game._legal_checkers(capture_board, "w")
     assert(captures.size() == 1, "Mandatory capture must suppress quiet moves")
     assert(captures[0].captures.size() == 2, "A complete multi-capture sequence must be generated")
