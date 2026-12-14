@@ -62,7 +62,14 @@ jobs:
         run: godot --headless --editor --path . --quit --verbose
 
       - name: Run game startup smoke test
-        run: godot --headless --path . --quit-after 3 --verbose
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 3 --verbose 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/godot-smoke.log; then
+            echo 'Godot reported a script error; refusing to publish this APK.'
+            exit 1
+          fi
 
       - name: Create temporary debug signing key
         run: |
