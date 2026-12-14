@@ -11,7 +11,11 @@ class PieceVisual extends Control:
         if piece == ".":
             return
         var is_checker := piece.to_lower() in ["w", "b"]
-        var is_white := piece == "w" or piece == "W" if is_checker else piece == piece.to_upper()
+        var is_white := false
+        if is_checker:
+            is_white = piece == "w" or piece == "W"
+        else:
+            is_white = piece == piece.to_upper()
         var main_color := Color("#f4edda") if is_white else Color("#26332d")
         var shade := Color("#b7a98c") if is_white else Color("#111a16")
         var edge := Color("#6d5835") if is_white else Color("#c6a96c")
@@ -613,7 +617,7 @@ func _pseudo_chess(b: Array, color: String, rights: String, ep: int) -> Array:
                 var nc: int = c + dc
                 if _inside(nr, nc):
                     var target: int = nr * 8 + nc
-                    if b[target] != "." and _piece_color(b[target]) != color:
+                    if b[target] != "." and _piece_color(b[target]) != color and b[target].to_upper() != "K":
                         _add_pawn_move(out, i, target, color)
                     elif target == ep:
                         out.append({"from": i, "to": target, "ep": true})
@@ -633,7 +637,7 @@ func _pseudo_chess(b: Array, color: String, rights: String, ep: int) -> Array:
                     var target: int = nr * 8 + nc
                     if b[target] == ".":
                         out.append({"from": i, "to": target})
-                    elif _piece_color(b[target]) != color:
+                    elif _piece_color(b[target]) != color and b[target].to_upper() != "K":
                         out.append({"from": i, "to": target})
                         break
                     else:
@@ -647,9 +651,9 @@ func _pseudo_chess(b: Array, color: String, rights: String, ep: int) -> Array:
                     var enemy := "b" if color == "w" else "w"
                     var king_right := "K" if color == "w" else "k"
                     var queen_right := "Q" if color == "w" else "q"
-                    if rights.contains(king_right) and b[row*8+5] == "." and b[row*8+6] == "." and b[row*8+7].to_lower() == "r" and not _square_attacked(b,row*8+5,enemy) and not _square_attacked(b,row*8+6,enemy):
+                    if rights.contains(king_right) and b[row*8+5] == "." and b[row*8+6] == "." and b[row*8+7] == ("R" if color == "w" else "r") and not _square_attacked(b,row*8+5,enemy) and not _square_attacked(b,row*8+6,enemy):
                         out.append({"from":i,"to":row*8+6,"castle":"K"})
-                    if rights.contains(queen_right) and b[row*8+1] == "." and b[row*8+2] == "." and b[row*8+3] == "." and b[row*8].to_lower() == "r" and not _square_attacked(b,row*8+3,enemy) and not _square_attacked(b,row*8+2,enemy):
+                    if rights.contains(queen_right) and b[row*8+1] == "." and b[row*8+2] == "." and b[row*8+3] == "." and b[row*8] == ("R" if color == "w" else "r") and not _square_attacked(b,row*8+3,enemy) and not _square_attacked(b,row*8+2,enemy):
                         out.append({"from":i,"to":row*8+2,"castle":"Q"})
     return out
 
@@ -662,7 +666,7 @@ func _add_pawn_move(out: Array, f: int, t: int, color: String) -> void:
 func _try_chess_target(out: Array, b: Array, f: int, r: int, c: int, color: String) -> void:
     if not _inside(r,c): return
     var t := r*8+c
-    if b[t] == "." or _piece_color(b[t]) != color:
+    if b[t] == "." or (_piece_color(b[t]) != color and b[t].to_upper() != "K"):
         out.append({"from":f,"to":t})
 
 func _apply_chess_to(b: Array, m: Dictionary, color: String) -> void:
