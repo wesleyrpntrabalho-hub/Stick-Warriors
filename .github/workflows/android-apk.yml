@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, backup/chess-checkers-2026-12-14]
   workflow_dispatch:
 
 permissions:
