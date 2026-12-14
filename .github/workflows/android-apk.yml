@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
-    name: Build Android debug APK
+    name: Build Android APK and update pack
     runs-on: ubuntu-24.04
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
@@ -72,6 +72,11 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android godot --headless --path . --export-debug "Android" build/Stick-Warriors-debug.apk --verbose
           test -s build/Stick-Warriors-debug.apk
 
+      - name: Export Android game update pack
+        run: |
+          godot --headless --path . --export-pack "Android" build/patch.pck --verbose
+          test -s build/patch.pck
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -79,3 +84,12 @@ jobs:
           path: build/Stick-Warriors-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish in-app update
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Stick Warriors build ${{ github.run_number }}
+          body: "Atualização automática do jogo. APK e pacote de recursos publicados pelo GitHub Actions."
+          files: build/patch.pck
+          make_latest: true
