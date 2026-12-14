@@ -13,8 +13,11 @@ var defeated := 0
 var enemy_cooldown := 0.0
 var attack_cooldown := 0.0
 var kick_cooldown := 0.0
+var special_cooldown := 0.0
+var special_anim := 0.0
 var jump_velocity := 0.0
 var blocking := false
+var crouching := false
 var game_over := false
 var clock := 0.0
 var player_hit_flash := 0.0
@@ -41,8 +44,8 @@ func _input_setup() -> void:
     var mappings := [
         ["left", KEY_A], ["left", KEY_LEFT],
         ["right", KEY_D], ["right", KEY_RIGHT],
-        ["jump", KEY_SPACE], ["punch", KEY_J],
-        ["kick", KEY_K], ["block", KEY_L], ["restart", KEY_R]
+        ["jump", KEY_SPACE], ["crouch", KEY_S], ["punch", KEY_J],
+        ["kick", KEY_K], ["block", KEY_L], ["special", KEY_U], ["restart", KEY_R]
     ]
     for pair in mappings:
         if not InputMap.has_action(pair[0]):
@@ -108,12 +111,17 @@ func _build_hud() -> void:
     status.add_theme_color_override("font_color", Color(1.0, 0.83, 0.42))
     root.add_child(status)
 
-    _button(root, "◀", Vector2(28, 610), "left", Color(0.13, 0.22, 0.36))
-    _button(root, "▶", Vector2(112, 610), "right", Color(0.13, 0.22, 0.36))
-    _button(root, "PULO", Vector2(218, 610), "jump", Color(0.16, 0.31, 0.48))
-    _button(root, "DEFESA", Vector2(940, 610), "block", Color(0.28, 0.24, 0.42))
-    _button(root, "SOCO", Vector2(1040, 610), "punch", Color(0.52, 0.19, 0.2))
-    _button(root, "CHUTE", Vector2(1140, 610), "kick", Color(0.62, 0.31, 0.13))
+    # Console-style directional cross on the left side.
+    _button(root, "▲", Vector2(104, 548), "jump", Color(0.16, 0.25, 0.39), true)
+    _button(root, "▼", Vector2(104, 664), "crouch", Color(0.16, 0.25, 0.39), true)
+    _button(root, "◀", Vector2(46, 606), "left", Color(0.16, 0.25, 0.39), true)
+    _button(root, "▶", Vector2(162, 606), "right", Color(0.16, 0.25, 0.39), true)
+
+    # Four circular emoji action buttons on the right.
+    _button(root, "🦶", Vector2(948, 614), "kick", Color(0.55, 0.27, 0.13), true)
+    _button(root, "👊", Vector2(1034, 548), "punch", Color(0.56, 0.17, 0.19), true)
+    _button(root, "🛡️", Vector2(1118, 614), "block", Color(0.27, 0.23, 0.48), true)
+    _button(root, "⚡", Vector2(1118, 520), "special", Color(0.58, 0.42, 0.12), true)
 
 func _health_bar(root: Control, pos: Vector2, bar_size: Vector2, fill: Color) -> ProgressBar:
     var bar := ProgressBar.new()
@@ -136,34 +144,37 @@ func _health_bar(root: Control, pos: Vector2, bar_size: Vector2, fill: Color) ->
     root.add_child(bar)
     return bar
 
-func _button(root: Control, caption: String, pos: Vector2, action: String, tint: Color) -> void:
+func _button(root: Control, caption: String, pos: Vector2, action: String, tint: Color, circular: bool = false) -> void:
     var b := Button.new()
     b.text = caption
     b.position = pos
-    b.size = Vector2(76, 66) if caption in ["◀", "▶"] else Vector2(94, 66)
-    b.add_theme_font_size_override("font_size", 17)
+    b.size = Vector2(58, 58) if circular and caption in ["▲", "▼", "◀", "▶"] else Vector2(72, 72)
+    b.focus_mode = Control.FOCUS_NONE
+    b.add_theme_font_size_override("font_size", 27 if caption.length() <= 2 else 30)
     var normal := StyleBoxFlat.new()
     normal.bg_color = tint
-    normal.border_color = tint.lightened(0.35)
+    normal.border_color = tint.lightened(0.48)
     normal.set_border_width_all(2)
-    normal.set_corner_radius_all(14)
-    normal.shadow_color = Color(0, 0, 0, 0.35)
-    normal.shadow_size = 5
+    normal.set_corner_radius_all(36 if circular else 14)
+    normal.shadow_color = Color(0, 0, 0, 0.42)
+    normal.shadow_size = 6
     normal.shadow_offset = Vector2(0, 3)
     b.add_theme_stylebox_override("normal", normal)
-    var pressed := normal.duplicate()
-    pressed.bg_color = tint.lightened(0.2)
+    var pressed = normal.duplicate()
+    pressed.bg_color = tint.lightened(0.28)
+    pressed.border_color = Color(1.0, 0.88, 0.62, 0.95)
     b.add_theme_stylebox_override("pressed", pressed)
     b.add_theme_color_override("font_color", Color(1, 1, 1))
+    b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
     b.button_down.connect(func(): Input.action_press(action))
     b.button_up.connect(func(): Input.action_release(action))
     root.add_child(b)
-
 func _process(delta: float) -> void:
     clock += delta
     player_hit_flash = maxf(0.0, player_hit_flash - delta)
     enemy_hit_flash = maxf(0.0, enemy_hit_flash - delta)
     player_attack_anim = maxf(0.0, player_attack_anim - delta * 3.5)
+    special_anim = maxf(0.0, special_anim - delta * 1.8)
     enemy_attack_anim = maxf(0.0, enemy_attack_anim - delta * 2.5)
     for i in range(heal_particles.size() - 1, -1, -1):
         heal_particles[i].life -= delta
@@ -185,6 +196,7 @@ func _process(delta: float) -> void:
 
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     kick_cooldown = maxf(0.0, kick_cooldown - delta)
+    special_cooldown = maxf(0.0, special_cooldown - delta)
     enemy_cooldown = maxf(0.0, enemy_cooldown - delta)
 
     var direction := float(Input.is_action_pressed("right")) - float(Input.is_action_pressed("left"))
@@ -197,6 +209,7 @@ func _process(delta: float) -> void:
         jump_velocity = 0.0
     if Input.is_action_just_pressed("jump") and is_zero_approx(jump_velocity):
         jump_velocity = -650.0
+    crouching = Input.is_action_pressed("crouch") and is_zero_approx(jump_velocity)
 
     blocking = Input.is_action_pressed("block")
     if Input.is_action_just_pressed("punch") and attack_cooldown <= 0.0:
@@ -206,6 +219,11 @@ func _process(delta: float) -> void:
     if Input.is_action_just_pressed("kick") and kick_cooldown <= 0.0:
         _attack(27.0, 145.0)
         kick_cooldown = 0.62
+        player_attack_anim = 1.0
+    if Input.is_action_just_pressed("special") and special_cooldown <= 0.0:
+        _attack(42.0, 205.0)
+        special_cooldown = 4.0
+        special_anim = 1.0
         player_attack_anim = 1.0
 
     var dx := player.x - enemy.x
@@ -335,12 +353,16 @@ func _fighter(pos: Vector2, tint: Color, is_player: bool) -> void:
     var attack := player_attack_anim if is_player else enemy_attack_anim
     var flash := player_hit_flash if is_player else enemy_hit_flash
     var body_color := Color(1.0, 1.0, 1.0) if flash > 0.0 else tint
-    var head := p + Vector2(0, -116)
+    var crouch_offset := 25.0 if (is_player and crouching) else 0.0
+    var head := p + Vector2(0, -116 + crouch_offset)
     var lean := attack * 10.0 * facing
-    var shoulder := p + Vector2(lean, -77)
-    var hip := p + Vector2(-lean * 0.25, -39)
+    var shoulder := p + Vector2(lean, -77 + crouch_offset)
+    var hip := p + Vector2(-lean * 0.25, -39 + crouch_offset * 0.65)
     var stride := sin(clock * 10.0 + (0.0 if is_player else 1.8)) * (12.0 if moving else 2.0)
 
+    if is_player and special_anim > 0.0:
+        draw_arc(p + Vector2(0, -68), 48.0 + (1.0 - special_anim) * 72.0, 0.0, TAU, 48, Color(1.0, 0.76, 0.25, special_anim * 0.85), 5.0, true)
+        draw_circle(p + Vector2(0, -68), 38.0 * special_anim, Color(1.0, 0.76, 0.25, special_anim * 0.12))
     draw_circle(head, 22, Color(0.012, 0.018, 0.03, 0.5))
     draw_circle(head, 19, Color(0.86, 0.9, 0.98))
     draw_arc(head + Vector2(0, -1), 19, PI, TAU, 24, body_color.lightened(0.15), 5.0, true)
