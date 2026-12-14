@@ -29,6 +29,7 @@ var enemy_attack_type := 0
 var player_recoil := 0.0
 var enemy_recoil := 0.0
 var heal_particles: Array[Dictionary] = []
+var health_drops: Array[Dictionary] = []
 var hit_particles: Array[Dictionary] = []
 var player_bar: ProgressBar
 var enemy_bar: ProgressBar
@@ -187,6 +188,11 @@ func _process(delta: float) -> void:
         heal_particles[i].pos.y -= 35.0 * delta
         if heal_particles[i].life <= 0.0:
             heal_particles.remove_at(i)
+    for i in range(health_drops.size() - 1, -1, -1):
+        health_drops[i].life -= delta
+        health_drops[i].bob += delta * 4.0
+        if health_drops[i].life <= 0.0:
+            health_drops.remove_at(i)
     for i in range(hit_particles.size() - 1, -1, -1):
         hit_particles[i].life -= delta
         hit_particles[i].pos += hit_particles[i].velocity * delta
@@ -207,6 +213,7 @@ func _process(delta: float) -> void:
 
     var direction := float(Input.is_action_pressed("right")) - float(Input.is_action_pressed("left"))
     player.x = clampf(player.x + direction * 360.0 * delta, 75.0, 1205.0)
+    _collect_health_drops()
 
     jump_velocity += 1550.0 * delta
     player.y += jump_velocity * delta
@@ -272,14 +279,30 @@ func _attack(damage: float, reach: float) -> void:
             defeated += 1
             enemy_level += 1
             enemy_hp = 70.0 + minf(float(enemy_level - 1) * 8.0, 180.0)
+            var drop_position := enemy + Vector2(0, -8)
+            health_drops.append({"pos": drop_position, "life": 18.0, "bob": 0.0, "amount": 20.0})
             enemy = Vector2(930.0 if defeated % 2 == 0 else 900.0, FLOOR_Y)
-            player_hp = minf(100.0, player_hp + 12.0)
-            heal_particles.append({"pos": player + Vector2(0, -135), "life": 1.0})
-            status.text = "INIMIGO DERROTADO  •  +12 VIDA"
+            status.text = "INIMIGO DERROTADO  •  COLETE O ORBE VERDE PARA RECUPERAR VIDA"
             get_tree().create_timer(1.0).timeout.connect(func():
                 if not game_over:
                     status.text = ""
             )
+
+func _collect_health_drops() -> void:
+    for i in range(health_drops.size() - 1, -1, -1):
+        var drop: Dictionary = health_drops[i]
+        if player.distance_to(drop.pos) <= 48.0:
+            var restored := float(drop.amount)
+            var before := player_hp
+            player_hp = minf(100.0, player_hp + restored)
+            var gained := int(player_hp - before)
+            health_drops.remove_at(i)
+            if gained > 0:
+                heal_particles.append({"pos": player + Vector2(0, -130), "life": 1.0})
+                status.text = "ORBE COLETADO  •  +%d VIDA" % gained
+            else:
+                status.text = "VIDA JÁ ESTÁ CHEIA"
+            break
 
 func _refresh() -> void:
     hp_label.text = "VIDA  %03d / 100     •     DERROTADOS  %03d" % [int(player_hp), defeated]
@@ -316,6 +339,13 @@ func _draw() -> void:
         var alpha := clampf(particle.life / 0.42, 0.0, 1.0)
         draw_line(particle.pos, particle.pos - particle.velocity.normalized() * 13.0, Color(1.0, 0.72, 0.38, alpha), particle.size, true)
         draw_circle(particle.pos, particle.size * 0.55, Color(1.0, 0.92, 0.72, alpha))
+    for drop in health_drops:
+        var drop_pos: Vector2 = drop.pos + Vector2(0, sin(drop.bob) * 5.0)
+        var glow_alpha := 0.20 + 0.12 * sin(drop.bob * 1.7)
+        draw_circle(drop_pos, 19.0, Color(0.18, 1.0, 0.56, glow_alpha))
+        draw_circle(drop_pos, 10.0, Color(0.24, 0.96, 0.52, 0.95))
+        draw_circle(drop_pos + Vector2(-3, -3), 3.0, Color(0.88, 1.0, 0.88, 0.95))
+        draw_string(ThemeDB.fallback_font, drop_pos + Vector2(14, -13), "+20", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.55, 1.0, 0.7, 0.95))
     for particle in heal_particles:
         draw_circle(particle.pos, 5.0 * particle.life, Color(0.35, 1.0, 0.66, particle.life))
         draw_arc(particle.pos, 13.0 * particle.life, 0.0, TAU, 20, Color(0.48, 1.0, 0.75, particle.life), 2.0, true)
