@@ -71,6 +71,9 @@ jobs:
             exit 1
           fi
 
+      - name: Run chess and checkers rules regression tests
+        run: godot --headless --path . --script ci/game_rules_test.gd
+
       - name: Create temporary debug signing key
         run: |
           mkdir -p "$HOME/.android"
