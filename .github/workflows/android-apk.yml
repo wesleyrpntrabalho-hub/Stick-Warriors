@@ -79,7 +79,7 @@ jobs:
       - name: Export Android debug APK
         run: |
           mkdir -p build
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android godot --headless --path . --export-debug "Android" build/Stick-Warriors-debug.apk --verbose
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android godot --headless --path . --export-debug "Android" build/Xadrez-e-Damas.apk --verbose
           test -s build/Stick-Warriors-debug.apk
 
       - name: Export Android game update pack
@@ -90,7 +90,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Stick-Warriors-Android-debug
+          name: Xadrez-e-Damas-Android
           path: build/Stick-Warriors-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -99,7 +99,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Stick Warriors build ${{ github.run_number }}
+          name: Xadrez e Damas build ${{ github.run_number }}
           body: "Atualização automática do jogo. APK e pacote de recursos publicados pelo GitHub Actions."
           files: |
             build/patch.pck
