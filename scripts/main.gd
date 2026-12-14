@@ -414,5 +414,81 @@ func _fighter(pos: Vector2, tint: Color, is_player: bool) -> void:
     draw_line(right_foot, right_foot + Vector2(12, 1), Color(0.06, 0.08, 0.13), 8.0, true)
     draw_circle(hip, 8, body_color)
 
+    # Dark-fantasy combat armor: layered plates, glowing seams and readable silhouette.
+    var armor_dark := Color(0.035, 0.055, 0.09, 1.0)
+    var armor_mid := tint.darkened(0.48)
+    var metal := Color(0.42, 0.52, 0.68, 1.0)
+    var glow := Color(0.32, 0.82, 1.0, 1.0) if is_player else Color(1.0, 0.28, 0.20, 1.0)
+
+    # Hood crest and luminous visor turn the plain head into a masked fighter.
+    draw_colored_polygon(PackedVector2Array([
+        head + Vector2(-18, -7), head + Vector2(-13, -25),
+        head + Vector2(0, -34), head + Vector2(17, -24),
+        head + Vector2(22, -5), head + Vector2(13, 4),
+        head + Vector2(-14, 4)
+    ]), armor_dark)
+    draw_arc(head + Vector2(0, -2), 19, PI + 0.12, TAU - 0.12, 28, metal, 2.2, true)
+    draw_line(head + Vector2(-12, -4), head + Vector2(13, -4), glow, 4.0, true)
+    draw_line(head + Vector2(-7, 5), head + Vector2(8, 5), armor_mid, 2.0, true)
+    draw_colored_polygon(PackedVector2Array([
+        head + Vector2(-5, -29), head + Vector2(0, -42),
+        head + Vector2(8, -28), head + Vector2(2, -23)
+    ]), metal)
+
+    # Chest cuirass with bevels, center ridge and illuminated insignia.
+    draw_colored_polygon(PackedVector2Array([
+        shoulder + Vector2(-15, -4), shoulder + Vector2(0, -10),
+        shoulder + Vector2(15, -4), hip + Vector2(12, -3),
+        hip + Vector2(0, 8), hip + Vector2(-12, -3)
+    ]), armor_dark)
+    draw_colored_polygon(PackedVector2Array([
+        shoulder + Vector2(-11, -2), shoulder + Vector2(0, -7),
+        shoulder + Vector2(11, -2), hip + Vector2(8, -4),
+        hip + Vector2(0, 4), hip + Vector2(-8, -4)
+    ]), armor_mid)
+    draw_line(shoulder + Vector2(0, -4), hip + Vector2(0, 1), metal, 2.0, true)
+    draw_circle(shoulder + Vector2(0, 7), 4.0, glow)
+    draw_circle(shoulder + Vector2(0, 7), 8.0, Color(glow.r, glow.g, glow.b, 0.16))
+
+    # Layered shoulder pauldrons and forearm guards.
+    for side in [-1.0, 1.0]:
+        var pauldron := shoulder + Vector2(side * 17.0, 1)
+        draw_colored_polygon(PackedVector2Array([
+            pauldron + Vector2(-10, -5), pauldron + Vector2(0, -12),
+            pauldron + Vector2(12, -5), pauldron + Vector2(8, 8),
+            pauldron + Vector2(-7, 8)
+        ]), armor_dark)
+        draw_colored_polygon(PackedVector2Array([
+            pauldron + Vector2(-7, -4), pauldron + Vector2(0, -8),
+            pauldron + Vector2(8, -3), pauldron + Vector2(5, 4),
+            pauldron + Vector2(-5, 4)
+        ]), metal.darkened(0.25))
+        draw_line(pauldron + Vector2(-5, 0), pauldron + Vector2(6, 0), glow.darkened(0.15), 2.0, true)
+
+    # Waist sash, metal buckle and segmented thigh/shin armor.
+    draw_line(hip + Vector2(-12, -2), hip + Vector2(12, -2), armor_dark, 10.0, true)
+    draw_line(hip + Vector2(-10, -2), hip + Vector2(10, -2), metal, 2.0, true)
+    draw_rect(Rect2(hip + Vector2(-5, -7), Vector2(10, 10)), armor_dark)
+    draw_rect(Rect2(hip + Vector2(-2, -4), Vector2(4, 4)), glow)
+    for joint in [left_knee, right_knee]:
+        draw_colored_polygon(PackedVector2Array([
+            joint + Vector2(-9, -7), joint + Vector2(0, -12),
+            joint + Vector2(9, -7), joint + Vector2(7, 7),
+            joint + Vector2(-7, 7)
+        ]), armor_dark)
+        draw_line(joint + Vector2(-5, -2), joint + Vector2(5, -2), metal, 2.0, true)
+    for foot in [left_foot, right_foot]:
+        draw_line(foot + Vector2(-3, -5), foot + Vector2(12, -3), armor_dark, 12.0, true)
+        draw_line(foot + Vector2(0, -8), foot + Vector2(10, -7), metal, 2.0, true)
+
+    # Small cloth tails and rim lighting add motion and depth without heavy shaders.
+    var cape_root := shoulder + Vector2(-13.0 * facing, 5)
+    draw_colored_polygon(PackedVector2Array([
+        cape_root, cape_root + Vector2(-18.0 * facing, 12),
+        hip + Vector2(-24.0 * facing, 26),
+        hip + Vector2(-8.0 * facing, 12)
+    ]), Color(armor_mid.r, armor_mid.g, armor_mid.b, 0.88))
+    draw_line(cape_root, hip + Vector2(-18.0 * facing, 23), glow.darkened(0.35), 2.0, true)
+
     # Colored energy ring under each fighter helps readability on a small screen.
     draw_arc(pos + Vector2(0, 7), 32, 0.1, PI - 0.1, 28, Color(tint.r, tint.g, tint.b, 0.45), 2.0, true)
