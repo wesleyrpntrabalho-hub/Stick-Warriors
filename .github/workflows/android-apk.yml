@@ -34,6 +34,9 @@ jobs:
         run: |
           yes | sdkmanager --licenses
           sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404" "cmdline-tools;latest"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          if [ ! -d "$ANDROID_HOME/cmdline-tools/latest" ]; then ln -s "16.0" "$ANDROID_HOME/cmdline-tools/latest"; fi
+          ls -la "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/ndk" "$ANDROID_HOME/cmake"
 
       - name: Set up Godot and export templates
         uses: chickensoft-games/setup-godot@v2
