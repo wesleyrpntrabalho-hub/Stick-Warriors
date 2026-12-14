@@ -8,7 +8,7 @@ class PieceVisual extends Control:
     func _draw() -> void:
         if piece == ".":
             return
-        var white := piece == piece.to_upper()
+        var white := (piece == "w" or piece == "W") if piece.to_lower() in ["w", "b"] else piece == piece.to_upper()
         var fill := Color("#f7f1df") if white else Color("#202a25")
         var rim := Color("#293a30") if white else Color("#d9d0bd")
         var accent := Color("#c99d4b")
