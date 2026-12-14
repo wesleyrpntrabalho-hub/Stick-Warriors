@@ -80,7 +80,7 @@ jobs:
         run: |
           mkdir -p build
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android godot --headless --path . --export-debug "Android" build/Xadrez-e-Damas.apk --verbose
-          test -s build/Stick-Warriors-debug.apk
+          test -s build/Xadrez-e-Damas.apk
 
       - name: Export Android game update pack
         run: |
@@ -91,7 +91,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Xadrez-e-Damas-Android
-          path: build/Stick-Warriors-debug.apk
+          path: build/Xadrez-e-Damas.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -103,5 +103,5 @@ jobs:
           body: "Atualização automática do jogo. APK e pacote de recursos publicados pelo GitHub Actions."
           files: |
             build/patch.pck
-            build/Stick-Warriors-debug.apk
+            build/Xadrez-e-Damas.apk
           make_latest: true
