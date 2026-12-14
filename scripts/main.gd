@@ -227,33 +227,8 @@ func _restart() -> void:
     _refresh()
 
 func _draw() -> void:
-    # Atmospheric arena: layered skyline, moonlight, spotlights and floor grid.
-    draw_rect(Rect2(0, 0, WORLD_W, WORLD_H), Color(0.025, 0.035, 0.075))
-    draw_circle(Vector2(1030, 190), 94, Color(0.45, 0.56, 0.78, 0.07))
-    draw_circle(Vector2(1030, 190), 68, Color(0.72, 0.78, 0.91, 0.13))
-    draw_circle(Vector2(1030, 190), 49, Color(0.82, 0.86, 0.96, 0.88))
-    for i in range(18):
-        var sx := float((i * 173 + 41) % 1260)
-        var sy := float((i * 71 + 28) % 320)
-        draw_circle(Vector2(sx, sy), 1.4 if i % 3 == 0 else 0.8, Color(0.78, 0.86, 1.0, 0.55))
-
-    _draw_buildings(0.16, 355.0, Color(0.055, 0.075, 0.13))
-    _draw_buildings(0.30, 415.0, Color(0.075, 0.095, 0.16))
-    draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(0, 420), Vector2(420, 548), Vector2(0, 548)]), Color(0.16, 0.22, 0.34, 0.08))
-    draw_polygon(PackedVector2Array([Vector2(1280, 0), Vector2(1280, 420), Vector2(860, 548), Vector2(1280, 548)]), Color(0.16, 0.22, 0.34, 0.08))
-
-    draw_rect(Rect2(0, 430, WORLD_W, 290), Color(0.045, 0.055, 0.09))
-    draw_rect(Rect2(0, FLOOR_Y + 5, WORLD_W, 172), Color(0.025, 0.033, 0.055))
-    draw_line(Vector2(0, FLOOR_Y + 5), Vector2(WORLD_W, FLOOR_Y + 5), Color(0.36, 0.48, 0.68, 0.85), 3.0)
-    for i in range(17):
-        var x := float(i) * 80.0
-        draw_line(Vector2(x, FLOOR_Y + 8), Vector2(x - 45, 720), Color(0.18, 0.25, 0.38, 0.32), 1.0)
-    for j in range(1, 5):
-        var y := FLOOR_Y + 8 + float(j * j) * 8.0
-        draw_line(Vector2(0, y), Vector2(WORLD_W, y), Color(0.18, 0.25, 0.38, 0.28), 1.0)
-
-    _draw_spotlight(Vector2(260, 0), Vector2(410, FLOOR_Y), Color(0.24, 0.56, 0.95, 0.045))
-    _draw_spotlight(Vector2(1080, 0), Vector2(900, FLOOR_Y), Color(0.95, 0.22, 0.2, 0.035))
+    # The arena image is a Sprite2D in the scene, independent from this draw pass.
+    # Keep combatants and effects in the foreground.
     _draw_shadow(player, 0.8)
     _draw_shadow(enemy, 0.8)
     _fighter(player, Color(0.22, 0.66, 1.0), true)
@@ -262,10 +237,6 @@ func _draw() -> void:
     for particle in heal_particles:
         draw_circle(particle.pos, 5.0 * particle.life, Color(0.35, 1.0, 0.66, particle.life))
         draw_string(ThemeDB.fallback_font, particle.pos + Vector2(8, -8), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.5, 1.0, 0.7, particle.life))
-
-    # Subtle vignette framing.
-    draw_rect(Rect2(0, 0, WORLD_W, 12), Color(0, 0, 0, 0.35))
-    draw_rect(Rect2(0, 708, WORLD_W, 12), Color(0, 0, 0, 0.35))
 
 func _draw_buildings(parallax: float, base_y: float, tint: Color) -> void:
     for i in range(13):
