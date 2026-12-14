@@ -2,65 +2,80 @@ extends Node2D
 
 class PieceVisual extends Control:
     var piece := "."
+
     func set_piece(value: String) -> void:
         piece = value
         queue_redraw()
+
     func _draw() -> void:
         if piece == ".":
             return
-        var white := (piece == "w" or piece == "W") if piece.to_lower() in ["w", "b"] else piece == piece.to_upper()
-        var fill := Color("#f7f1df") if white else Color("#202a25")
-        var rim := Color("#293a30") if white else Color("#d9d0bd")
-        var accent := Color("#c99d4b")
-        var w := size.x
-        var h := size.y
-        var cx := w * 0.5
-        if piece.to_lower() in ["w", "b"]:
-            var radius := minf(w, h) * 0.34
-            draw_circle(Vector2(cx, h*.53+2), radius+2, Color(0,0,0,.28))
-            draw_circle(Vector2(cx, h*.53), radius, rim)
-            draw_circle(Vector2(cx, h*.53-1), radius-4, fill)
-            draw_arc(Vector2(cx,h*.53-1),radius-7,0,TAU,48,accent,2.2)
-            if piece in ["W","B"]:
-                draw_circle(Vector2(cx,h*.53),radius*.45,accent)
+        var is_checker := piece.to_lower() in ["w", "b"]
+        var is_white := piece == "w" or piece == "W" if is_checker else piece == piece.to_upper()
+        var main_color := Color("#f4edda") if is_white else Color("#26332d")
+        var shade := Color("#b7a98c") if is_white else Color("#111a16")
+        var edge := Color("#6d5835") if is_white else Color("#c6a96c")
+        var shine := Color("#fff9e9") if is_white else Color("#607468")
+        var cx := size.x * 0.5
+        var unit := minf(size.x, size.y)
+        var base_y := size.y * 0.82
+        var base_rx := unit * 0.30
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        draw_circle(Vector2(cx, base_y + 3), base_rx + 2, Color(0, 0, 0, 0.30))
+        draw_ellipse(Vector2(cx, base_y), Vector2(base_rx, unit * 0.075), edge)
+        draw_ellipse(Vector2(cx, base_y - 2), Vector2(base_rx * 0.88, unit * 0.055), main_color)
+        draw_arc(Vector2(cx, base_y - 3), base_rx * 0.78, PI, TAU, 36, shine, 1.5)
+        if is_checker:
+            var radius := unit * 0.255
+            draw_circle(Vector2(cx, size.y * 0.51 + 2), radius + 2, shade)
+            draw_circle(Vector2(cx, size.y * 0.51), radius, edge)
+            draw_circle(Vector2(cx, size.y * 0.51 - 1), radius - 3, main_color)
+            draw_arc(Vector2(cx, size.y * 0.51 - 1), radius - 7, PI * 1.05, PI * 1.95, 32, shine, 2.0)
+            if piece in ["W", "B"]:
+                var cy := size.y * 0.51
+                draw_colored_polygon(PackedVector2Array([Vector2(cx,cy-unit*.13),Vector2(cx+unit*.10,cy),Vector2(cx,cy+unit*.13),Vector2(cx-unit*.10,cy)]), edge)
+                draw_colored_polygon(PackedVector2Array([Vector2(cx,cy-unit*.085),Vector2(cx+unit*.065,cy),Vector2(cx,cy+unit*.085),Vector2(cx-unit*.065,cy)]), main_color)
+            else:
+                draw_circle(Vector2(cx, size.y * 0.51), unit * 0.045, edge)
             return
-        var base := h*.79
-        draw_circle(Vector2(cx,base),w*.29,rim)
-        draw_circle(Vector2(cx,base-2),w*.25,fill)
         var kind := piece.to_upper()
+        var y_top := size.y * 0.19
+        var y_bottom := size.y * 0.77
+        # Shared sculpted pedestal and neck.
+        draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.13,y_bottom),Vector2(cx-unit*.10,size.y*.63),Vector2(cx-unit*.07,size.y*.58),Vector2(cx+unit*.07,size.y*.58),Vector2(cx+unit*.10,size.y*.63),Vector2(cx+unit*.13,y_bottom)]), shade)
+        draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.09,y_bottom-unit*.02),Vector2(cx-unit*.065,size.y*.63),Vector2(cx-unit*.04,size.y*.60),Vector2(cx+unit*.04,size.y*.60),Vector2(cx+unit*.065,size.y*.63),Vector2(cx+unit*.09,y_bottom-unit*.02)]), main_color)
         if kind == "P":
-            draw_rect(Rect2(cx-w*.07,h*.48,w*.14,h*.23),rim)
-            draw_circle(Vector2(cx,h*.36),w*.12,rim)
-            draw_rect(Rect2(cx-w*.045,h*.49,w*.09,h*.20),fill)
-            draw_circle(Vector2(cx,h*.35),w*.09,fill)
+            draw_circle(Vector2(cx, size.y*.34), unit*.105, edge)
+            draw_circle(Vector2(cx-unit*.018, size.y*.325), unit*.078, main_color)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.19,size.y*.61),Vector2(cx-unit*.13,size.y*.45),Vector2(cx-unit*.07,size.y*.41),Vector2(cx+unit*.07,size.y*.41),Vector2(cx+unit*.13,size.y*.45),Vector2(cx+unit*.19,size.y*.61)]), edge)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.15,size.y*.59),Vector2(cx-unit*.105,size.y*.47),Vector2(cx-unit*.055,size.y*.44),Vector2(cx+unit*.055,size.y*.44),Vector2(cx+unit*.105,size.y*.47),Vector2(cx+unit*.15,size.y*.59)]), main_color)
         elif kind == "R":
-            draw_rect(Rect2(cx-w*.22,h*.38,w*.44,h*.34),rim)
-            draw_rect(Rect2(cx-w*.17,h*.41,w*.34,h*.29),fill)
+            draw_rect(Rect2(cx-unit*.20,size.y*.34,unit*.40,size.y*.28), edge)
+            draw_rect(Rect2(cx-unit*.155,size.y*.37,unit*.31,size.y*.23), main_color)
             for j in range(3):
-                draw_rect(Rect2(cx-w*.22+j*w*.15,h*.29,w*.11,h*.16),rim)
-                draw_rect(Rect2(cx-w*.19+j*w*.15,h*.32,w*.08,h*.13),fill)
+                var xx := cx-unit*.20+j*unit*.14
+                draw_rect(Rect2(xx,size.y*.24,unit*.105,size.y*.17), edge)
+                draw_rect(Rect2(xx+unit*.025,size.y*.265,unit*.055,size.y*.12), main_color)
         elif kind == "N":
-            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.22,h*.70),Vector2(cx-w*.16,h*.48),Vector2(cx-w*.02,h*.37),Vector2(cx-w*.07,h*.22),Vector2(cx+w*.10,h*.29),Vector2(cx+w*.22,h*.48),Vector2(cx+w*.16,h*.70)]),rim)
-            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.16,h*.66),Vector2(cx-w*.11,h*.50),Vector2(cx+w*.01,h*.41),Vector2(cx-w*.01,h*.31),Vector2(cx+w*.08,h*.36),Vector2(cx+w*.16,h*.51),Vector2(cx+w*.11,h*.66)]),fill)
-            draw_circle(Vector2(cx+w*.055,h*.40),2.3,accent)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.20,size.y*.62),Vector2(cx-unit*.18,size.y*.45),Vector2(cx-unit*.09,size.y*.34),Vector2(cx-unit*.12,size.y*.20),Vector2(cx+unit*.015,size.y*.25),Vector2(cx+unit*.18,size.y*.40),Vector2(cx+unit*.20,size.y*.62)]), edge)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.145,size.y*.58),Vector2(cx-unit*.13,size.y*.46),Vector2(cx-unit*.045,size.y*.37),Vector2(cx-unit*.065,size.y*.27),Vector2(cx+unit*.015,size.y*.30),Vector2(cx+unit*.135,size.y*.43),Vector2(cx+unit*.15,size.y*.58)]), main_color)
+            draw_circle(Vector2(cx+unit*.065,size.y*.39), unit*.018, edge)
         elif kind == "B":
-            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.12,h*.69),Vector2(cx-w*.18,h*.45),Vector2(cx,h*.30),Vector2(cx+w*.18,h*.45),Vector2(cx+w*.12,h*.69)]),rim)
-            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.09,h*.65),Vector2(cx-w*.13,h*.47),Vector2(cx,h*.36),Vector2(cx+w*.13,h*.47),Vector2(cx+w*.09,h*.65)]),fill)
-            draw_circle(Vector2(cx,h*.27),w*.08,rim)
-            draw_line(Vector2(cx-w*.03,h*.25),Vector2(cx+w*.04,h*.34),accent,2.5)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.16,size.y*.61),Vector2(cx-unit*.18,size.y*.44),Vector2(cx,size.y*.19),Vector2(cx+unit*.18,size.y*.44),Vector2(cx+unit*.16,size.y*.61)]), edge)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.12,size.y*.58),Vector2(cx-unit*.135,size.y*.45),Vector2(cx,size.y*.25),Vector2(cx+unit*.135,size.y*.45),Vector2(cx+unit*.12,size.y*.58)]), main_color)
+            draw_line(Vector2(cx-unit*.025,size.y*.30),Vector2(cx+unit*.045,size.y*.49), edge, 2.2)
+            draw_circle(Vector2(cx,size.y*.18), unit*.035, edge)
         elif kind == "Q":
-            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.23,h*.69),Vector2(cx-w*.17,h*.43),Vector2(cx-w*.08,h*.55),Vector2(cx,h*.35),Vector2(cx+w*.08,h*.55),Vector2(cx+w*.17,h*.43),Vector2(cx+w*.23,h*.69)]),rim)
-            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.17,h*.65),Vector2(cx-w*.12,h*.48),Vector2(cx-w*.06,h*.59),Vector2(cx,h*.43),Vector2(cx+w*.06,h*.59),Vector2(cx+w*.12,h*.48),Vector2(cx+w*.17,h*.65)]),fill)
-            draw_circle(Vector2(cx-w*.17,h*.42),w*.035,accent)
-            draw_circle(Vector2(cx,h*.34),w*.035,accent)
-            draw_circle(Vector2(cx+w*.17,h*.42),w*.035,accent)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.20,size.y*.60),Vector2(cx-unit*.17,size.y*.40),Vector2(cx-unit*.10,size.y*.49),Vector2(cx,size.y*.30),Vector2(cx+unit*.10,size.y*.49),Vector2(cx+unit*.17,size.y*.40),Vector2(cx+unit*.20,size.y*.60)]), edge)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.15,size.y*.57),Vector2(cx-unit*.125,size.y*.44),Vector2(cx-unit*.075,size.y*.50),Vector2(cx,size.y*.36),Vector2(cx+unit*.075,size.y*.50),Vector2(cx+unit*.125,size.y*.44),Vector2(cx+unit*.15,size.y*.57)]), main_color)
+            for dx in [-0.17, 0.0, 0.17]:
+                draw_circle(Vector2(cx+unit*dx,size.y*(0.39 if dx != 0 else 0.29)),unit*.035,edge)
         else:
-            draw_rect(Rect2(cx-w*.07,h*.34,w*.14,h*.35),rim)
-            draw_rect(Rect2(cx-w*.04,h*.37,w*.08,h*.29),fill)
-            draw_circle(Vector2(cx,h*.29),w*.11,rim)
-            draw_circle(Vector2(cx,h*.29),w*.075,fill)
-            draw_rect(Rect2(cx-w*.025,h*.12,w*.05,h*.20),accent)
-            draw_rect(Rect2(cx-w*.11,h*.17,w*.22,h*.045),accent)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.19,size.y*.60),Vector2(cx-unit*.15,size.y*.40),Vector2(cx-unit*.08,size.y*.34),Vector2(cx+unit*.08,size.y*.34),Vector2(cx+unit*.15,size.y*.40),Vector2(cx+unit*.19,size.y*.60)]), edge)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-unit*.145,size.y*.57),Vector2(cx-unit*.115,size.y*.43),Vector2(cx-unit*.06,size.y*.39),Vector2(cx+unit*.06,size.y*.39),Vector2(cx+unit*.115,size.y*.43),Vector2(cx+unit*.145,size.y*.57)]), main_color)
+            draw_rect(Rect2(cx-unit*.025,size.y*.11,unit*.05,size.y*.25),edge)
+            draw_rect(Rect2(cx-unit*.11,size.y*.19,unit*.22,size.y*.045),edge)
+            draw_circle(Vector2(cx,size.y*.12),unit*.035,shine)
 
 const LIGHT := Color("#e8dfc9")
 const DARK := Color("#526b58")
@@ -699,39 +714,94 @@ func _square_attacked(b: Array, target: int, by: String) -> bool:
 
 func _legal_checkers(b: Array, color: String) -> Array:
     var captures := []
+    for i in range(64):
+        var p: String = b[i]
+        if p == "." or _checker_color(p) != color:
+            continue
+        captures.append_array(_checker_capture_sequences(b, i, i, p, []))
+    if not captures.is_empty():
+        var max_count := 0
+        for move in captures:
+            max_count = maxi(max_count, move.captures.size())
+        var mandatory := []
+        for move in captures:
+            if move.captures.size() == max_count:
+                mandatory.append(move)
+        return mandatory
     var quiet := []
     for i in range(64):
         var p: String = b[i]
-        if p == "." or _checker_color(p) != color: continue
-        var r := i/8
-        var c := i%8
-        if p.to_lower() == "w" or p.to_lower() == "b":
-            var dirs := [-1] if color == "w" else [1]
-            for dr in dirs:
-                for dc in [-1,1]:
-                    var nr: int = r+dr
-                    var nc: int = c+dc
-                    if _inside(nr,nc) and b[nr*8+nc] == ".":
-                        quiet.append({"from":i,"to":nr*8+nc,"captures":[]})
-                    var jr: int = r+dr*2
-                    var jc: int = c+dc*2
-                    if _inside(jr,jc) and b[nr*8+nc] != "." and _checker_color(b[nr*8+nc]) != color and b[jr*8+jc] == ".":
-                        captures.append({"from":i,"to":jr*8+jc,"captures":[nr*8+nc]})
+        if p == "." or _checker_color(p) != color:
+            continue
+        var r := i / 8
+        var c := i % 8
+        if p == "W" or p == "B":
+            for dr in [-1, 1]:
+                for dc in [-1, 1]:
+                    var nr: int = r + dr
+                    var nc: int = c + dc
+                    while _inside(nr, nc) and b[nr * 8 + nc] == ".":
+                        quiet.append({"from": i, "to": nr * 8 + nc, "captures": []})
+                        nr += dr
+                        nc += dc
         else:
-            for dr in [-1,1]:
-                for dc in [-1,1]:
-                    var nr: int = r+dr
-                    var nc: int = c+dc
-                    while _inside(nr,nc) and b[nr*8+nc] == ".":
-                        quiet.append({"from":i,"to":nr*8+nc,"captures":[]})
-                        nr += dr; nc += dc
-                    if _inside(nr,nc) and _checker_color(b[nr*8+nc]) != color and b[nr*8+nc] != ".":
-                        var jr: int = nr+dr
-                        var jc: int = nc+dc
-                        while _inside(jr,jc) and b[jr*8+jc] == ".":
-                            captures.append({"from":i,"to":jr*8+jc,"captures":[nr*8+nc]})
-                            jr += dr; jc += dc
-    return captures if not captures.is_empty() else quiet
+            var dr := -1 if color == "w" else 1
+            for dc in [-1, 1]:
+                var nr: int = r + dr
+                var nc: int = c + dc
+                if _inside(nr, nc) and b[nr * 8 + nc] == ".":
+                    quiet.append({"from": i, "to": nr * 8 + nc, "captures": []})
+    return quiet
+
+func _checker_capture_sequences(position: Array, origin: int, current: int, piece: String, captured: Array) -> Array:
+    var options := []
+    var r := current / 8
+    var c := current % 8
+    if piece == "W" or piece == "B":
+        for dr in [-1, 1]:
+            for dc in [-1, 1]:
+                var nr: int = r + dr
+                var nc: int = c + dc
+                while _inside(nr, nc) and position[nr * 8 + nc] == ".":
+                    nr += dr
+                    nc += dc
+                if not _inside(nr, nc):
+                    continue
+                var enemy_index := nr * 8 + nc
+                if position[enemy_index] == "." or _checker_color(position[enemy_index]) == _checker_color(piece):
+                    continue
+                nr += dr
+                nc += dc
+                while _inside(nr, nc) and position[nr * 8 + nc] == ".":
+                    options.append({"to": nr * 8 + nc, "capture": enemy_index})
+                    nr += dr
+                    nc += dc
+    else:
+        for dr in [-1, 1]:
+            for dc in [-1, 1]:
+                var mr: int = r + dr
+                var mc: int = c + dc
+                var lr: int = r + dr * 2
+                var lc: int = c + dc * 2
+                if _inside(mr, mc) and _inside(lr, lc):
+                    var middle := mr * 8 + mc
+                    var landing := lr * 8 + lc
+                    if position[middle] != "." and _checker_color(position[middle]) != _checker_color(piece) and position[landing] == ".":
+                        options.append({"to": landing, "capture": middle})
+    if options.is_empty():
+        if not captured.is_empty():
+            return [{"from": origin, "to": current, "captures": captured.duplicate()}]
+        return []
+    var sequences := []
+    for option in options:
+        var next := position.duplicate()
+        next[current] = "."
+        next[int(option.capture)] = "."
+        next[int(option.to)] = piece
+        var next_captured := captured.duplicate()
+        next_captured.append(int(option.capture))
+        sequences.append_array(_checker_capture_sequences(next, origin, int(option.to), piece, next_captured))
+    return sequences
 
 func _piece_color(p: String) -> String:
     return "w" if p == p.to_upper() else "b"
