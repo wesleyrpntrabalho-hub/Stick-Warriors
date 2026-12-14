@@ -62,8 +62,8 @@ class PieceVisual extends Control:
             draw_rect(Rect2(cx-w*.025,h*.12,w*.05,h*.20),accent)
             draw_rect(Rect2(cx-w*.11,h*.17,w*.22,h*.045),accent)
 
-const LIGHT := Color("#eee7d5")
-const DARK := Color("#4f6878")
+const LIGHT := Color("#e8dfc9")
+const DARK := Color("#526b58")
 const SELECTED := Color("#e2a93b")
 const HINT := Color("#77c9a0")
 const WHITE_PIECES := {"K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙"}
@@ -109,6 +109,8 @@ func _style_panel(panel: PanelContainer, color: Color) -> void:
     panel.add_theme_stylebox_override("panel", style)
 
 func _clear_ui() -> void:
+    piece_visuals.clear()
+    square_buttons.clear()
     for child in get_children():
         child.queue_free()
 
@@ -224,6 +226,8 @@ func _new_checkers_board() -> Array:
 
 func _build_game_ui() -> void:
     _clear_ui()
+    piece_visuals.clear()
+    square_buttons.clear()
     var layer := CanvasLayer.new()
     add_child(layer)
     var root := Control.new()
