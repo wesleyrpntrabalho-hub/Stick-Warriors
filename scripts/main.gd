@@ -132,7 +132,7 @@ func _show_home() -> void:
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.add_child(center)
     var column := VBoxContainer.new()
-    column.custom_minimum_size = Vector2(600, 0)
+    column.custom_minimum_size = Vector2(minf(560.0, get_viewport_rect().size.x - 48.0), 0)
     column.add_theme_constant_override("separation", 20)
     center.add_child(column)
     var title := Label.new()
@@ -165,7 +165,7 @@ func _show_home() -> void:
 
 func _menu_button(caption: String, detail: String) -> Button:
     var button := Button.new()
-    button.custom_minimum_size = Vector2(560, 104)
+    button.custom_minimum_size = Vector2(minf(520.0, get_viewport_rect().size.x - 88.0), 104)
     button.text = caption + "\n" + detail
     button.add_theme_font_size_override("font_size", 25)
     button.add_theme_color_override("font_color", Color("#f5f0df"))
@@ -286,7 +286,8 @@ func _build_game_ui() -> void:
     square_buttons.clear()
     for i in range(64):
         var button := Button.new()
-        button.custom_minimum_size = Vector2(60, 60)
+        var cell_size := floorf(minf(78.0, (get_viewport_rect().size.x - 100.0) / 8.0))
+        button.custom_minimum_size = Vector2(cell_size, cell_size)
         button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
         button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
         button.focus_mode = Control.FOCUS_NONE
