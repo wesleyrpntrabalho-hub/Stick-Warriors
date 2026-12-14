@@ -1,5 +1,67 @@
 extends Node2D
 
+class PieceVisual extends Control:
+    var piece := "."
+    func set_piece(value: String) -> void:
+        piece = value
+        queue_redraw()
+    func _draw() -> void:
+        if piece == ".":
+            return
+        var white := piece == piece.to_upper()
+        var fill := Color("#f7f1df") if white else Color("#202a25")
+        var rim := Color("#293a30") if white else Color("#d9d0bd")
+        var accent := Color("#c99d4b")
+        var w := size.x
+        var h := size.y
+        var cx := w * 0.5
+        if piece.to_lower() in ["w", "b"]:
+            var radius := minf(w, h) * 0.34
+            draw_circle(Vector2(cx, h*.53+2), radius+2, Color(0,0,0,.28))
+            draw_circle(Vector2(cx, h*.53), radius, rim)
+            draw_circle(Vector2(cx, h*.53-1), radius-4, fill)
+            draw_arc(Vector2(cx,h*.53-1),radius-7,0,TAU,48,accent,2.2)
+            if piece in ["W","B"]:
+                draw_circle(Vector2(cx,h*.53),radius*.45,accent)
+            return
+        var base := h*.79
+        draw_ellipse(Vector2(cx,base),Vector2(w*.29,h*.075),rim)
+        draw_ellipse(Vector2(cx,base-2),Vector2(w*.25,h*.05),fill)
+        var kind := piece.to_upper()
+        if kind == "P":
+            draw_rect(Rect2(cx-w*.07,h*.48,w*.14,h*.23),rim)
+            draw_circle(Vector2(cx,h*.36),w*.12,rim)
+            draw_rect(Rect2(cx-w*.045,h*.49,w*.09,h*.20),fill)
+            draw_circle(Vector2(cx,h*.35),w*.09,fill)
+        elif kind == "R":
+            draw_rect(Rect2(cx-w*.22,h*.38,w*.44,h*.34),rim)
+            draw_rect(Rect2(cx-w*.17,h*.41,w*.34,h*.29),fill)
+            for j in range(3):
+                draw_rect(Rect2(cx-w*.22+j*w*.15,h*.29,w*.11,h*.16),rim)
+                draw_rect(Rect2(cx-w*.19+j*w*.15,h*.32,w*.08,h*.13),fill)
+        elif kind == "N":
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.22,h*.70),Vector2(cx-w*.16,h*.48),Vector2(cx-w*.02,h*.37),Vector2(cx-w*.07,h*.22),Vector2(cx+w*.10,h*.29),Vector2(cx+w*.22,h*.48),Vector2(cx+w*.16,h*.70)]),rim)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.16,h*.66),Vector2(cx-w*.11,h*.50),Vector2(cx+w*.01,h*.41),Vector2(cx-w*.01,h*.31),Vector2(cx+w*.08,h*.36),Vector2(cx+w*.16,h*.51),Vector2(cx+w*.11,h*.66)]),fill)
+            draw_circle(Vector2(cx+w*.055,h*.40),2.3,accent)
+        elif kind == "B":
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.12,h*.69),Vector2(cx-w*.18,h*.45),Vector2(cx,h*.30),Vector2(cx+w*.18,h*.45),Vector2(cx+w*.12,h*.69)]),rim)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.09,h*.65),Vector2(cx-w*.13,h*.47),Vector2(cx,h*.36),Vector2(cx+w*.13,h*.47),Vector2(cx+w*.09,h*.65)]),fill)
+            draw_circle(Vector2(cx,h*.27),w*.08,rim)
+            draw_line(Vector2(cx-w*.03,h*.25),Vector2(cx+w*.04,h*.34),accent,2.5)
+        elif kind == "Q":
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.23,h*.69),Vector2(cx-w*.17,h*.43),Vector2(cx-w*.08,h*.55),Vector2(cx,h*.35),Vector2(cx+w*.08,h*.55),Vector2(cx+w*.17,h*.43),Vector2(cx+w*.23,h*.69)]),rim)
+            draw_colored_polygon(PackedVector2Array([Vector2(cx-w*.17,h*.65),Vector2(cx-w*.12,h*.48),Vector2(cx-w*.06,h*.59),Vector2(cx,h*.43),Vector2(cx+w*.06,h*.59),Vector2(cx+w*.12,h*.48),Vector2(cx+w*.17,h*.65)]),fill)
+            draw_circle(Vector2(cx-w*.17,h*.42),w*.035,accent)
+            draw_circle(Vector2(cx,h*.34),w*.035,accent)
+            draw_circle(Vector2(cx+w*.17,h*.42),w*.035,accent)
+        else:
+            draw_rect(Rect2(cx-w*.07,h*.34,w*.14,h*.35),rim)
+            draw_rect(Rect2(cx-w*.04,h*.37,w*.08,h*.29),fill)
+            draw_circle(Vector2(cx,h*.29),w*.11,rim)
+            draw_circle(Vector2(cx,h*.29),w*.075,fill)
+            draw_rect(Rect2(cx-w*.025,h*.12,w*.05,h*.20),accent)
+            draw_rect(Rect2(cx-w*.11,h*.17,w*.22,h*.045),accent)
+
 const LIGHT := Color("#eee4cf")
 const DARK := Color("#76906f")
 const SELECTED := Color("#e8bd58")
@@ -21,6 +83,7 @@ var thinking := false
 var status_label: Label
 var board_grid: GridContainer
 var square_buttons := []
+var piece_visuals := []
 var hint_toggle: CheckButton
 var hint_button: Button
 var undo_button: Button
@@ -228,9 +291,15 @@ func _build_game_ui() -> void:
         button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
         button.focus_mode = Control.FOCUS_NONE
         button.add_theme_font_size_override("font_size", 42 if mode == "chess" else 38)
+        button.text = ""
         button.pressed.connect(_on_square.bind(i))
         board_grid.add_child(button)
         square_buttons.append(button)
+        var visual := PieceVisual.new()
+        visual.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        button.add_child(visual)
+        piece_visuals.append(visual)
 
     var controls := HBoxContainer.new()
     controls.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -341,20 +410,7 @@ func _refresh_board() -> void:
         button.add_theme_stylebox_override("pressed", style)
         button.add_theme_stylebox_override("focus", style)
         var piece: String = board[i]
-        if mode == "chess":
-            button.text = WHITE_PIECES.get(piece, BLACK_PIECES.get(piece, ""))
-            button.add_theme_color_override("font_color", Color("#fffaf0") if piece == piece.to_upper() else Color("#1e2721"))
-            button.add_theme_color_override("font_outline_color", Color("#26352b"))
-            button.add_theme_constant_override("outline_size", 2)
-        else:
-            button.text = "●" if piece.to_lower() == "w" else ("●" if piece.to_lower() == "b" else "")
-            button.add_theme_color_override("font_color", Color("#f8f0d9") if piece.to_lower() == "w" else Color("#27322b"))
-            button.add_theme_color_override("font_outline_color", Color("#111b15"))
-            button.add_theme_constant_override("outline_size", 3)
-            if piece == "W":
-                button.text = "♛"
-            elif piece == "B":
-                button.text = "♛"
+        piece_visuals[i].set_piece(piece)
     if is_instance_valid(turn_label):
         turn_label.text = "SUA VEZ" if turn == "w" and not game_finished else ("IA PENSANDO…" if thinking else "FIM DE JOGO")
     if is_instance_valid(hint_button):
@@ -489,7 +545,9 @@ func _check_end() -> void:
     if moves.is_empty():
         game_finished = true
         var winner := "Você venceu!" if turn == "b" else "A IA venceu."
-        if mode == "chess" and _in_check(board, turn):
+        if mode == "chess" and not _in_check(board, turn):
+            status_label.text = "EMPATE POR AFOGAMENTO."
+        elif mode == "chess":
             status_label.text = "XEQUE-MATE!  " + winner
         else:
             status_label.text = "Sem jogadas legais.  " + winner
