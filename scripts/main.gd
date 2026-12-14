@@ -223,7 +223,7 @@ func _build_game_ui() -> void:
     square_buttons.clear()
     for i in range(64):
         var button := Button.new()
-        button.custom_minimum_size = Vector2(68, 68)
+        button.custom_minimum_size = Vector2(60, 60)
         button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
         button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
         button.focus_mode = Control.FOCUS_NONE
@@ -505,7 +505,7 @@ func _legal_chess(b: Array, color: String, rights: String, ep: int) -> Array:
     for m in candidates:
         var copy := b.duplicate()
         _apply_chess_to(copy, m, color)
-        if not _in_check(copy, "b" if color == "w" else "w"):
+        if not _in_check(copy, color):
             result.append(m)
     return result
 
@@ -684,16 +684,17 @@ func _find_best_move(b: Array, color: String, rights: String, ep: int, depth: in
     var moves := _legal_chess(b,color,rights,ep) if mode == "chess" else _legal_checkers(b,color)
     if moves.is_empty(): return {}
     moves.shuffle()
+    var maximizing := color == "w"
     var best: Dictionary = moves[0]
-    var best_score := -INF
+    var best_score := -INF if maximizing else INF
     for m in moves:
         var next := b.duplicate()
         if mode == "chess":
             _apply_chess_to(next,m,color)
         else:
             _apply_checker_to(next,m,color)
-        var score := -_search(next,"b" if color == "w" else "w",depth-1,-INF,INF)
-        if score > best_score:
+        var score := _search(next,"b" if color == "w" else "w",depth-1,-INF,INF)
+        if (maximizing and score > best_score) or (not maximizing and score < best_score):
             best_score = score
             best = m
     return best
@@ -701,8 +702,7 @@ func _find_best_move(b: Array, color: String, rights: String, ep: int, depth: in
 func _search(b: Array, color: String, depth: int, alpha: float, beta: float) -> float:
     var moves := _legal_chess(b,color,castling,en_passant) if mode == "chess" else _legal_checkers(b,color)
     if depth <= 0 or moves.is_empty():
-        var value := _evaluate(b)
-        return value if color == "w" else -value
+        return _evaluate(b)
     var maximizing := color == "w"
     var best := -INF if maximizing else INF
     for m in moves:
