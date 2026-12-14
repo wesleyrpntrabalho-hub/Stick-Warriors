@@ -24,6 +24,10 @@ var player_hit_flash := 0.0
 var enemy_hit_flash := 0.0
 var player_attack_anim := 0.0
 var enemy_attack_anim := 0.0
+var player_attack_type := 0
+var enemy_attack_type := 0
+var player_recoil := 0.0
+var enemy_recoil := 0.0
 var heal_particles: Array[Dictionary] = []
 var hit_particles: Array[Dictionary] = []
 var player_bar: ProgressBar
@@ -173,7 +177,9 @@ func _process(delta: float) -> void:
     clock += delta
     player_hit_flash = maxf(0.0, player_hit_flash - delta)
     enemy_hit_flash = maxf(0.0, enemy_hit_flash - delta)
-    player_attack_anim = maxf(0.0, player_attack_anim - delta * 3.5)
+    player_attack_anim = maxf(0.0, player_attack_anim - delta * 2.4)
+    player_recoil = maxf(0.0, player_recoil - delta * 3.8)
+    enemy_recoil = maxf(0.0, enemy_recoil - delta * 3.8)
     special_anim = maxf(0.0, special_anim - delta * 1.8)
     enemy_attack_anim = maxf(0.0, enemy_attack_anim - delta * 2.5)
     for i in range(heal_particles.size() - 1, -1, -1):
@@ -216,15 +222,18 @@ func _process(delta: float) -> void:
         _attack(18.0, 112.0)
         attack_cooldown = 0.34
         player_attack_anim = 1.0
+        player_attack_type = 1
     if Input.is_action_just_pressed("kick") and kick_cooldown <= 0.0:
         _attack(27.0, 145.0)
         kick_cooldown = 0.62
         player_attack_anim = 1.0
+        player_attack_type = 2
     if Input.is_action_just_pressed("special") and special_cooldown <= 0.0:
         _attack(42.0, 205.0)
         special_cooldown = 4.0
         special_anim = 1.0
         player_attack_anim = 1.0
+        player_attack_type = 3
 
     var dx := player.x - enemy.x
     if absf(dx) > 78.0:
@@ -232,6 +241,8 @@ func _process(delta: float) -> void:
     elif enemy_cooldown <= 0.0:
         enemy_cooldown = maxf(0.52, 1.2 - float(enemy_level) * 0.012)
         enemy_attack_anim = 1.0
+        enemy_attack_type = 1 if randf() < 0.5 else 2
+        player_recoil = 0.8
         player_hit_flash = 0.16
         player_hp -= (8.0 + minf(float(enemy_level) * 0.55, 14.0)) * (0.22 if blocking else 1.0)
         if player_hp <= 0.0:
@@ -246,6 +257,7 @@ func _attack(damage: float, reach: float) -> void:
     if absf(enemy.x - player.x) <= reach:
         enemy_hp -= damage
         enemy_hit_flash = 0.18
+        enemy_recoil = 0.75
         var impact := enemy + Vector2(0, -78)
         for spark in range(9):
             var angle := randf_range(-PI, PI)
@@ -346,149 +358,102 @@ func _draw_shadow(pos: Vector2, alpha: float) -> void:
     draw_set_transform(Vector2.ZERO)
 
 func _fighter(pos: Vector2, tint: Color, is_player: bool) -> void:
+    # Classic stick figure: animation comes from articulated joints, not armor or clothing.
     var moving := absf(Input.get_axis("left", "right")) > 0.1 if is_player else absf(enemy.x - player.x) > 85.0
-    var bob := sin(clock * (11.0 if moving else 3.0) + (0.0 if is_player else 1.2)) * (4.0 if moving else 1.5)
-    var p := pos + Vector2(0, bob)
+    var phase := clock * (10.5 if moving else 2.6) + (0.0 if is_player else 1.7)
+    var bob := sin(phase * 2.0) * (3.0 if moving else 1.2)
     var facing := 1.0 if (enemy.x >= player.x if is_player else player.x >= enemy.x) else -1.0
     var attack := player_attack_anim if is_player else enemy_attack_anim
+    var attack_type := player_attack_type if is_player else enemy_attack_type
+    var recoil := player_recoil if is_player else enemy_recoil
     var flash := player_hit_flash if is_player else enemy_hit_flash
-    var body_color := Color(1.0, 1.0, 1.0) if flash > 0.0 else tint
-    var crouch_offset := 25.0 if (is_player and crouching) else 0.0
-    var head := p + Vector2(0, -116 + crouch_offset)
-    var lean := attack * 10.0 * facing
-    var shoulder := p + Vector2(lean, -77 + crouch_offset)
-    var hip := p + Vector2(-lean * 0.25, -39 + crouch_offset * 0.65)
-    var stride := sin(clock * 10.0 + (0.0 if is_player else 1.8)) * (12.0 if moving else 2.0)
+    var color := Color(1.0, 1.0, 1.0) if flash > 0.0 else tint
+    var crouch := 19.0 if (is_player and crouching) else 0.0
+    var airborne := maxf(0.0, FLOOR_Y - pos.y)
+    var run := sin(phase)
+    var stride := run * (18.0 if moving else 2.0)
+    var attack_phase := 1.0 - attack
+    var punch_extend := 0.0
+    var kick_extend := 0.0
+    if attack > 0.0:
+        if attack_type == 2:
+            kick_extend = sin(attack_phase * PI) * 42.0
+        else:
+            punch_extend = sin(attack_phase * PI) * (52.0 if attack_type == 3 else 36.0)
+
+    var p := pos + Vector2(0, bob + crouch)
+    var head := p + Vector2(-recoil * 7.0 * facing, -111.0 + airborne * 0.12)
+    var neck := p + Vector2(-recoil * 4.0 * facing, -88.0)
+    var shoulder := p + Vector2(-recoil * 9.0 * facing, -78.0)
+    var hip := p + Vector2(recoil * 8.0 * facing, -39.0)
+    var ink := Color(0.025, 0.035, 0.055, 1.0)
+    var line_color := color
+    var thick := 7.0
+
+    # Shadow and simple round head preserve the recognizable stickman silhouette.
+    draw_circle(head + Vector2(2, 3), 15.0, ink)
+    draw_circle(head, 13.0, line_color)
+    draw_arc(head + Vector2(-1, -1), 13.0, PI * 1.05, PI * 1.9, 18, line_color.lightened(0.32), 2.0, true)
+    draw_circle(head + Vector2(5.0 * facing, -1), 1.8, ink)
+    draw_line(neck, shoulder, ink, thick + 2.0, true)
+    draw_line(shoulder, hip, ink, thick + 3.0, true)
+    draw_line(neck, shoulder, line_color, thick - 2.0, true)
+    draw_line(shoulder, hip, line_color, thick - 1.0, true)
+
+    # Rear arm swings opposite the front leg while running.
+    var rear_shoulder := shoulder + Vector2(-7.0 * facing, 3)
+    var rear_elbow := rear_shoulder + Vector2((-17.0 - stride * 0.48) * facing, 15.0 + run * 5.0)
+    var rear_hand := rear_elbow + Vector2((-12.0 + stride * 0.3) * facing, 14.0 - run * 4.0)
+    if attack > 0.0:
+        rear_elbow += Vector2(-8.0 * facing, 5.0)
+    draw_line(rear_shoulder, rear_elbow, ink, thick + 2.0, true)
+    draw_line(rear_elbow, rear_hand, ink, thick + 2.0, true)
+    draw_line(rear_shoulder, rear_elbow, line_color.darkened(0.12), thick - 2.0, true)
+    draw_line(rear_elbow, rear_hand, line_color, thick - 2.0, true)
+    draw_circle(rear_hand, 4.5, line_color)
+
+    # Front arm has a clear wind-up, extension and follow-through.
+    var front_shoulder := shoulder + Vector2(7.0 * facing, 1)
+    var front_elbow := front_shoulder + Vector2((16.0 + punch_extend * 0.35) * facing, 17.0 - punch_extend * 0.18)
+    var front_hand := front_elbow + Vector2((12.0 + punch_extend) * facing, 8.0 - punch_extend * 0.25)
+    if is_player and blocking:
+        front_elbow = front_shoulder + Vector2(12.0 * facing, -20.0)
+        front_hand = front_elbow + Vector2(5.0 * facing, -18.0)
+    draw_line(front_shoulder, front_elbow, ink, thick + 3.0, true)
+    draw_line(front_elbow, front_hand, ink, thick + 3.0, true)
+    draw_line(front_shoulder, front_elbow, line_color, thick - 1.0, true)
+    draw_line(front_elbow, front_hand, line_color, thick - 1.0, true)
+    draw_circle(front_hand, 5.0, line_color)
+    if punch_extend > 8.0:
+        var trail_start := front_hand - Vector2(20.0 * facing, -2.0)
+        draw_line(trail_start, front_hand + Vector2(9.0 * facing, 0), Color(1.0, 0.85, 0.48, attack * 0.7), 2.5, true)
+
+    # Legs articulate independently; kicks extend the lead leg with a bent support leg.
+    var left_hip := hip + Vector2(-4.0, 0)
+    var right_hip := hip + Vector2(4.0, 0)
+    var left_knee: Vector2
+    var right_knee: Vector2
+    var left_foot: Vector2
+    var right_foot: Vector2
+    if kick_extend > 1.0:
+        left_knee = left_hip + Vector2(-8.0 * facing, 20.0)
+        left_foot = left_knee + Vector2(-5.0 * facing, 19.0)
+        right_knee = right_hip + Vector2((10.0 - kick_extend * 0.12) * facing, 22.0)
+        right_foot = right_knee + Vector2((14.0 + kick_extend) * facing, 3.0 - kick_extend * 0.18)
+    else:
+        left_knee = left_hip + Vector2((-11.0 + stride) * facing, 22.0)
+        right_knee = right_hip + Vector2((11.0 - stride) * facing, 22.0)
+        left_foot = left_knee + Vector2((-7.0 + stride * 0.42) * facing, 21.0)
+        right_foot = right_knee + Vector2((8.0 - stride * 0.42) * facing, 21.0)
+    for segment in [[left_hip, left_knee], [left_knee, left_foot], [right_hip, right_knee], [right_knee, right_foot]]:
+        draw_line(segment[0], segment[1], ink, thick + 3.0, true)
+    for segment in [[left_hip, left_knee], [left_knee, left_foot], [right_hip, right_knee], [right_knee, right_foot]]:
+        draw_line(segment[0], segment[1], line_color, thick - 1.0, true)
+    draw_line(left_foot, left_foot + Vector2(10.0 * facing, 0), ink, 4.0, true)
+    draw_line(right_foot, right_foot + Vector2(10.0 * facing, 0), ink, 4.0, true)
+    draw_circle(hip, 4.5, line_color)
 
     if is_player and special_anim > 0.0:
-        draw_arc(p + Vector2(0, -68), 48.0 + (1.0 - special_anim) * 72.0, 0.0, TAU, 48, Color(1.0, 0.76, 0.25, special_anim * 0.85), 5.0, true)
-        draw_circle(p + Vector2(0, -68), 38.0 * special_anim, Color(1.0, 0.76, 0.25, special_anim * 0.12))
-    draw_circle(head, 22, Color(0.012, 0.018, 0.03, 0.5))
-    draw_circle(head, 19, Color(0.86, 0.9, 0.98))
-    draw_arc(head + Vector2(0, -1), 19, PI, TAU, 24, body_color.lightened(0.15), 5.0, true)
-    draw_circle(head + Vector2(7 * facing, -2), 2.2, Color(0.08, 0.1, 0.15))
-    draw_line(shoulder, hip, Color(0.015, 0.022, 0.038, 0.95), 23.0, true)
-    draw_line(shoulder, hip, body_color, 16.0, true)
-    draw_line(shoulder + Vector2(-2, 3), hip + Vector2(-2, 0), body_color.lightened(0.28), 3.0, true)
-
-    var rear_arm := shoulder + Vector2(-22 * facing, 5)
-    var rear_elbow := rear_arm + Vector2(-18 * facing, 18)
-    var rear_hand := rear_elbow + Vector2(-12 * facing, 16)
-    draw_line(rear_arm, rear_elbow, Color(0.015, 0.022, 0.038), 15.0, true)
-    draw_line(rear_elbow, rear_hand, Color(0.015, 0.022, 0.038), 14.0, true)
-    draw_line(rear_arm, rear_elbow, body_color.darkened(0.12), 10.0, true)
-    draw_line(rear_elbow, rear_hand, body_color, 9.0, true)
-    draw_circle(rear_hand, 8.0, Color(0.015, 0.022, 0.038))
-    draw_circle(rear_hand, 6.0, Color(0.86, 0.9, 0.98))
-
-    var front_arm := shoulder + Vector2(18 * facing, 1)
-    var front_elbow := front_arm + Vector2((26.0 + attack * 32.0) * facing, -8.0 - attack * 8.0)
-    var front_hand := front_elbow + Vector2((18.0 + attack * 42.0) * facing, 2.0)
-    if blocking:
-        front_elbow = front_arm + Vector2(16 * facing, -24)
-        front_hand = front_elbow + Vector2(4 * facing, -22)
-    draw_line(front_arm, front_elbow, Color(0.015, 0.022, 0.038), 16.0, true)
-    draw_line(front_elbow, front_hand, Color(0.015, 0.022, 0.038), 15.0, true)
-    draw_line(front_arm, front_elbow, body_color, 11.0, true)
-    draw_line(front_elbow, front_hand, body_color, 10.0, true)
-    draw_circle(front_hand, 9.0, Color(0.015, 0.022, 0.038))
-    draw_circle(front_hand, 7.0, Color(0.88, 0.92, 1.0))
-    if attack > 0.35:
-        draw_arc(front_hand, 28.0 + attack * 12.0, -0.8, 0.8, 16, Color(1.0, 0.82, 0.38, attack), 4.0, true)
-
-    var left_hip := hip + Vector2(-5, 0)
-    var right_hip := hip + Vector2(5, 0)
-    var left_knee := left_hip + Vector2(-12 + stride, 22)
-    var right_knee := right_hip + Vector2(12 - stride, 22)
-    var left_foot := left_knee + Vector2(-8 + stride * 0.4, 22)
-    var right_foot := right_knee + Vector2(10 - stride * 0.4, 22)
-    draw_line(left_hip, left_knee, Color(0.015, 0.022, 0.038), 17.0, true)
-    draw_line(left_knee, left_foot, Color(0.015, 0.022, 0.038), 16.0, true)
-    draw_line(right_hip, right_knee, Color(0.015, 0.022, 0.038), 17.0, true)
-    draw_line(right_knee, right_foot, Color(0.015, 0.022, 0.038), 16.0, true)
-    draw_line(left_hip, left_knee, body_color.darkened(0.12), 12.0, true)
-    draw_line(left_knee, left_foot, body_color, 11.0, true)
-    draw_line(right_hip, right_knee, body_color, 12.0, true)
-    draw_line(right_knee, right_foot, body_color.darkened(0.12), 11.0, true)
-    draw_line(left_foot, left_foot + Vector2(12, 1), Color(0.06, 0.08, 0.13), 8.0, true)
-    draw_line(right_foot, right_foot + Vector2(12, 1), Color(0.06, 0.08, 0.13), 8.0, true)
-    draw_circle(hip, 8, body_color)
-
-    # Dark-fantasy combat armor: layered plates, glowing seams and readable silhouette.
-    var armor_dark := Color(0.035, 0.055, 0.09, 1.0)
-    var armor_mid := tint.darkened(0.48)
-    var metal := Color(0.42, 0.52, 0.68, 1.0)
-    var glow := Color(0.32, 0.82, 1.0, 1.0) if is_player else Color(1.0, 0.28, 0.20, 1.0)
-
-    # Hood crest and luminous visor turn the plain head into a masked fighter.
-    draw_colored_polygon(PackedVector2Array([
-        head + Vector2(-18, -7), head + Vector2(-13, -25),
-        head + Vector2(0, -34), head + Vector2(17, -24),
-        head + Vector2(22, -5), head + Vector2(13, 4),
-        head + Vector2(-14, 4)
-    ]), armor_dark)
-    draw_arc(head + Vector2(0, -2), 19, PI + 0.12, TAU - 0.12, 28, metal, 2.2, true)
-    draw_line(head + Vector2(-12, -4), head + Vector2(13, -4), glow, 4.0, true)
-    draw_line(head + Vector2(-7, 5), head + Vector2(8, 5), armor_mid, 2.0, true)
-    draw_colored_polygon(PackedVector2Array([
-        head + Vector2(-5, -29), head + Vector2(0, -42),
-        head + Vector2(8, -28), head + Vector2(2, -23)
-    ]), metal)
-
-    # Chest cuirass with bevels, center ridge and illuminated insignia.
-    draw_colored_polygon(PackedVector2Array([
-        shoulder + Vector2(-15, -4), shoulder + Vector2(0, -10),
-        shoulder + Vector2(15, -4), hip + Vector2(12, -3),
-        hip + Vector2(0, 8), hip + Vector2(-12, -3)
-    ]), armor_dark)
-    draw_colored_polygon(PackedVector2Array([
-        shoulder + Vector2(-11, -2), shoulder + Vector2(0, -7),
-        shoulder + Vector2(11, -2), hip + Vector2(8, -4),
-        hip + Vector2(0, 4), hip + Vector2(-8, -4)
-    ]), armor_mid)
-    draw_line(shoulder + Vector2(0, -4), hip + Vector2(0, 1), metal, 2.0, true)
-    draw_circle(shoulder + Vector2(0, 7), 4.0, glow)
-    draw_circle(shoulder + Vector2(0, 7), 8.0, Color(glow.r, glow.g, glow.b, 0.16))
-
-    # Layered shoulder pauldrons and forearm guards.
-    for side in [-1.0, 1.0]:
-        var pauldron := shoulder + Vector2(side * 17.0, 1)
-        draw_colored_polygon(PackedVector2Array([
-            pauldron + Vector2(-10, -5), pauldron + Vector2(0, -12),
-            pauldron + Vector2(12, -5), pauldron + Vector2(8, 8),
-            pauldron + Vector2(-7, 8)
-        ]), armor_dark)
-        draw_colored_polygon(PackedVector2Array([
-            pauldron + Vector2(-7, -4), pauldron + Vector2(0, -8),
-            pauldron + Vector2(8, -3), pauldron + Vector2(5, 4),
-            pauldron + Vector2(-5, 4)
-        ]), metal.darkened(0.25))
-        draw_line(pauldron + Vector2(-5, 0), pauldron + Vector2(6, 0), glow.darkened(0.15), 2.0, true)
-
-    # Waist sash, metal buckle and segmented thigh/shin armor.
-    draw_line(hip + Vector2(-12, -2), hip + Vector2(12, -2), armor_dark, 10.0, true)
-    draw_line(hip + Vector2(-10, -2), hip + Vector2(10, -2), metal, 2.0, true)
-    draw_rect(Rect2(hip + Vector2(-5, -7), Vector2(10, 10)), armor_dark)
-    draw_rect(Rect2(hip + Vector2(-2, -4), Vector2(4, 4)), glow)
-    for joint in [left_knee, right_knee]:
-        draw_colored_polygon(PackedVector2Array([
-            joint + Vector2(-9, -7), joint + Vector2(0, -12),
-            joint + Vector2(9, -7), joint + Vector2(7, 7),
-            joint + Vector2(-7, 7)
-        ]), armor_dark)
-        draw_line(joint + Vector2(-5, -2), joint + Vector2(5, -2), metal, 2.0, true)
-    for foot in [left_foot, right_foot]:
-        draw_line(foot + Vector2(-3, -5), foot + Vector2(12, -3), armor_dark, 12.0, true)
-        draw_line(foot + Vector2(0, -8), foot + Vector2(10, -7), metal, 2.0, true)
-
-    # Small cloth tails and rim lighting add motion and depth without heavy shaders.
-    var cape_root := shoulder + Vector2(-13.0 * facing, 5)
-    draw_colored_polygon(PackedVector2Array([
-        cape_root, cape_root + Vector2(-18.0 * facing, 12),
-        hip + Vector2(-24.0 * facing, 26),
-        hip + Vector2(-8.0 * facing, 12)
-    ]), Color(armor_mid.r, armor_mid.g, armor_mid.b, 0.88))
-    draw_line(cape_root, hip + Vector2(-18.0 * facing, 23), glow.darkened(0.35), 2.0, true)
-
-    # Colored energy ring under each fighter helps readability on a small screen.
-    draw_arc(pos + Vector2(0, 7), 32, 0.1, PI - 0.1, 28, Color(tint.r, tint.g, tint.b, 0.45), 2.0, true)
+        draw_arc(p + Vector2(0, -63), 42.0 + (1.0 - special_anim) * 72.0, 0.0, TAU, 40, Color(1.0, 0.78, 0.3, special_anim * 0.8), 3.0, true)
+    if recoil > 0.1:
+        draw_arc(shoulder + Vector2(-18.0 * facing, 0), 17.0 * recoil, -1.2, 1.2, 16, Color(1.0, 0.92, 0.8, recoil), 2.0, true)
