@@ -35,8 +35,12 @@ jobs:
       - name: Set up Godot and export templates
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.3.3
+          version: 4.3.0
+          use-dotnet: false
           include-templates: true
+
+      - name: Verify Godot
+        run: godot --version
 
       - name: Import project resources
         run: godot --headless --editor --path . --quit
