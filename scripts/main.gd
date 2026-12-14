@@ -22,6 +22,9 @@ var enemy_hit_flash := 0.0
 var player_attack_anim := 0.0
 var enemy_attack_anim := 0.0
 var heal_particles: Array[Dictionary] = []
+var hit_particles: Array[Dictionary] = []
+var player_bar: ProgressBar
+var enemy_bar: ProgressBar
 var hud: CanvasLayer
 var hp_label: Label
 var enemy_label: Label
@@ -76,14 +79,16 @@ func _build_hud() -> void:
     hp_label = Label.new()
     hp_label.position = Vector2(48, 62)
     hp_label.add_theme_font_size_override("font_size", 17)
-    hp_label.add_theme_color_override("font_color", Color(0.45, 0.9, 0.72))
+    hp_label.add_theme_color_override("font_color", Color(0.66, 0.94, 0.82))
     root.add_child(hp_label)
+    player_bar = _health_bar(root, Vector2(48, 86), Vector2(300, 10), Color(0.22, 0.88, 0.62))
 
     enemy_label = Label.new()
     enemy_label.position = Vector2(930, 62)
     enemy_label.add_theme_font_size_override("font_size", 17)
-    enemy_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.42))
+    enemy_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.55))
     root.add_child(enemy_label)
+    enemy_bar = _health_bar(root, Vector2(930, 86), Vector2(278, 10), Color(0.95, 0.25, 0.28))
 
     wave_label = Label.new()
     wave_label.text = "ARENA INFINITA"
@@ -109,6 +114,27 @@ func _build_hud() -> void:
     _button(root, "DEFESA", Vector2(940, 610), "block", Color(0.28, 0.24, 0.42))
     _button(root, "SOCO", Vector2(1040, 610), "punch", Color(0.52, 0.19, 0.2))
     _button(root, "CHUTE", Vector2(1140, 610), "kick", Color(0.62, 0.31, 0.13))
+
+func _health_bar(root: Control, pos: Vector2, bar_size: Vector2, fill: Color) -> ProgressBar:
+    var bar := ProgressBar.new()
+    bar.position = pos
+    bar.size = bar_size
+    bar.min_value = 0
+    bar.max_value = 100
+    bar.value = 100
+    bar.show_percentage = false
+    var track := StyleBoxFlat.new()
+    track.bg_color = Color(0.025, 0.035, 0.055, 0.95)
+    track.border_color = Color(0.42, 0.5, 0.64, 0.65)
+    track.set_border_width_all(1)
+    track.set_corner_radius_all(5)
+    var progress := StyleBoxFlat.new()
+    progress.bg_color = fill
+    progress.set_corner_radius_all(5)
+    bar.add_theme_stylebox_override("background", track)
+    bar.add_theme_stylebox_override("fill", progress)
+    root.add_child(bar)
+    return bar
 
 func _button(root: Control, caption: String, pos: Vector2, action: String, tint: Color) -> void:
     var b := Button.new()
@@ -144,6 +170,12 @@ func _process(delta: float) -> void:
         heal_particles[i].pos.y -= 35.0 * delta
         if heal_particles[i].life <= 0.0:
             heal_particles.remove_at(i)
+    for i in range(hit_particles.size() - 1, -1, -1):
+        hit_particles[i].life -= delta
+        hit_particles[i].pos += hit_particles[i].velocity * delta
+        hit_particles[i].velocity.y += 420.0 * delta
+        if hit_particles[i].life <= 0.0:
+            hit_particles.remove_at(i)
 
     if game_over:
         if Input.is_action_just_pressed("restart"):
@@ -196,6 +228,16 @@ func _attack(damage: float, reach: float) -> void:
     if absf(enemy.x - player.x) <= reach:
         enemy_hp -= damage
         enemy_hit_flash = 0.18
+        var impact := enemy + Vector2(0, -78)
+        for spark in range(9):
+            var angle := randf_range(-PI, PI)
+            var speed := randf_range(90.0, 300.0)
+            hit_particles.append({
+                "pos": impact,
+                "velocity": Vector2(cos(angle), sin(angle)) * speed,
+                "life": randf_range(0.18, 0.42),
+                "size": randf_range(2.0, 5.0)
+            })
         if enemy_hp <= 0.0:
             defeated += 1
             enemy_level += 1
@@ -213,6 +255,11 @@ func _refresh() -> void:
     hp_label.text = "VIDA  %03d / 100     •     DERROTADOS  %03d" % [int(player_hp), defeated]
     enemy_label.text = "OPONENTE %02d     •     %03d HP" % [enemy_level, int(maxf(0.0, enemy_hp))]
     wave_label.text = "ONDA  %02d" % (defeated + 1)
+    if is_instance_valid(player_bar):
+        player_bar.value = player_hp
+    if is_instance_valid(enemy_bar):
+        enemy_bar.max_value = 70.0 + minf(float(enemy_level - 1) * 8.0, 180.0)
+        enemy_bar.value = enemy_hp
 
 func _restart() -> void:
     player = Vector2(350, FLOOR_Y)
@@ -228,15 +275,33 @@ func _restart() -> void:
 
 func _draw() -> void:
     # The arena image is a Sprite2D in the scene, independent from this draw pass.
-    # Keep combatants and effects in the foreground.
+    # Atmospheric foreground effects are intentionally lightweight for mobile.
+    _draw_atmosphere()
     _draw_shadow(player, 0.8)
     _draw_shadow(enemy, 0.8)
     _fighter(player, Color(0.22, 0.66, 1.0), true)
     if not game_over:
         _fighter(enemy, Color(0.96, 0.25, 0.22), false)
+    for particle in hit_particles:
+        var alpha := clampf(particle.life / 0.42, 0.0, 1.0)
+        draw_line(particle.pos, particle.pos - particle.velocity.normalized() * 13.0, Color(1.0, 0.72, 0.38, alpha), particle.size, true)
+        draw_circle(particle.pos, particle.size * 0.55, Color(1.0, 0.92, 0.72, alpha))
     for particle in heal_particles:
         draw_circle(particle.pos, 5.0 * particle.life, Color(0.35, 1.0, 0.66, particle.life))
+        draw_arc(particle.pos, 13.0 * particle.life, 0.0, TAU, 20, Color(0.48, 1.0, 0.75, particle.life), 2.0, true)
         draw_string(ThemeDB.fallback_font, particle.pos + Vector2(8, -8), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.5, 1.0, 0.7, particle.life))
+
+func _draw_atmosphere() -> void:
+    var pulse := 0.5 + 0.5 * sin(clock * 1.7)
+    # Cool moonlight and a restrained warm arena glow.
+    _draw_spotlight(Vector2(180, 84), Vector2(390, 548), Color(0.35, 0.58, 0.95, 0.035 + pulse * 0.018))
+    _draw_spotlight(Vector2(1090, 84), Vector2(900, 548), Color(0.92, 0.28, 0.24, 0.025 + pulse * 0.015))
+    draw_arc(Vector2(640, 565), 220.0 + pulse * 5.0, PI, TAU, 72, Color(0.46, 0.62, 0.88, 0.12), 2.0, true)
+    for i in range(18):
+        var x := fposmod(float(i) * 173.0 + clock * (8.0 + float(i % 3) * 3.0), WORLD_W)
+        var y := 250.0 + fposmod(float(i) * 71.0 + sin(clock + float(i)) * 16.0, 285.0)
+        var alpha := 0.12 + 0.12 * (0.5 + 0.5 * sin(clock * 2.0 + float(i)))
+        draw_circle(Vector2(x, y), 1.2, Color(0.7, 0.82, 1.0, alpha))
 
 func _draw_buildings(parallax: float, base_y: float, tint: Color) -> void:
     for i in range(13):
@@ -280,15 +345,19 @@ func _fighter(pos: Vector2, tint: Color, is_player: bool) -> void:
     draw_circle(head, 19, Color(0.86, 0.9, 0.98))
     draw_arc(head + Vector2(0, -1), 19, PI, TAU, 24, body_color.lightened(0.15), 5.0, true)
     draw_circle(head + Vector2(7 * facing, -2), 2.2, Color(0.08, 0.1, 0.15))
-    draw_line(shoulder, hip, body_color, 17.0, true)
+    draw_line(shoulder, hip, Color(0.015, 0.022, 0.038, 0.95), 23.0, true)
+    draw_line(shoulder, hip, body_color, 16.0, true)
     draw_line(shoulder + Vector2(-2, 3), hip + Vector2(-2, 0), body_color.lightened(0.28), 3.0, true)
 
     var rear_arm := shoulder + Vector2(-22 * facing, 5)
     var rear_elbow := rear_arm + Vector2(-18 * facing, 18)
     var rear_hand := rear_elbow + Vector2(-12 * facing, 16)
+    draw_line(rear_arm, rear_elbow, Color(0.015, 0.022, 0.038), 15.0, true)
+    draw_line(rear_elbow, rear_hand, Color(0.015, 0.022, 0.038), 14.0, true)
     draw_line(rear_arm, rear_elbow, body_color.darkened(0.12), 10.0, true)
     draw_line(rear_elbow, rear_hand, body_color, 9.0, true)
-    draw_circle(rear_hand, 6.5, Color(0.86, 0.9, 0.98))
+    draw_circle(rear_hand, 8.0, Color(0.015, 0.022, 0.038))
+    draw_circle(rear_hand, 6.0, Color(0.86, 0.9, 0.98))
 
     var front_arm := shoulder + Vector2(18 * facing, 1)
     var front_elbow := front_arm + Vector2((26.0 + attack * 32.0) * facing, -8.0 - attack * 8.0)
@@ -296,8 +365,11 @@ func _fighter(pos: Vector2, tint: Color, is_player: bool) -> void:
     if blocking:
         front_elbow = front_arm + Vector2(16 * facing, -24)
         front_hand = front_elbow + Vector2(4 * facing, -22)
+    draw_line(front_arm, front_elbow, Color(0.015, 0.022, 0.038), 16.0, true)
+    draw_line(front_elbow, front_hand, Color(0.015, 0.022, 0.038), 15.0, true)
     draw_line(front_arm, front_elbow, body_color, 11.0, true)
     draw_line(front_elbow, front_hand, body_color, 10.0, true)
+    draw_circle(front_hand, 9.0, Color(0.015, 0.022, 0.038))
     draw_circle(front_hand, 7.0, Color(0.88, 0.92, 1.0))
     if attack > 0.35:
         draw_arc(front_hand, 28.0 + attack * 12.0, -0.8, 0.8, 16, Color(1.0, 0.82, 0.38, attack), 4.0, true)
@@ -308,6 +380,10 @@ func _fighter(pos: Vector2, tint: Color, is_player: bool) -> void:
     var right_knee := right_hip + Vector2(12 - stride, 22)
     var left_foot := left_knee + Vector2(-8 + stride * 0.4, 22)
     var right_foot := right_knee + Vector2(10 - stride * 0.4, 22)
+    draw_line(left_hip, left_knee, Color(0.015, 0.022, 0.038), 17.0, true)
+    draw_line(left_knee, left_foot, Color(0.015, 0.022, 0.038), 16.0, true)
+    draw_line(right_hip, right_knee, Color(0.015, 0.022, 0.038), 17.0, true)
+    draw_line(right_knee, right_foot, Color(0.015, 0.022, 0.038), 16.0, true)
     draw_line(left_hip, left_knee, body_color.darkened(0.12), 12.0, true)
     draw_line(left_knee, left_foot, body_color, 11.0, true)
     draw_line(right_hip, right_knee, body_color, 12.0, true)
