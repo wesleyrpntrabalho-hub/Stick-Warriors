@@ -340,7 +340,7 @@ func _refresh_board() -> void:
         button.add_theme_stylebox_override("hover", style)
         button.add_theme_stylebox_override("pressed", style)
         button.add_theme_stylebox_override("focus", style)
-        var piece := board[i]
+        var piece: String = board[i]
         if mode == "chess":
             button.text = WHITE_PIECES.get(piece, BLACK_PIECES.get(piece, ""))
             button.add_theme_color_override("font_color", Color("#fffaf0") if piece == piece.to_upper() else Color("#1e2721"))
@@ -527,9 +527,9 @@ func _pseudo_chess(b: Array, color: String, rights: String, ep: int) -> Array:
                 if r == start_row and b[(r + dir * 2) * 8 + c] == ".":
                     out.append({"from": i, "to": (r + dir * 2) * 8 + c})
             for dc in [-1, 1]:
-                var nc := c + dc
+                var nc: int = c + dc
                 if _inside(nr, nc):
-                    var target := nr * 8 + nc
+                    var target: int = nr * 8 + nc
                     if b[target] != "." and _piece_color(b[target]) != color:
                         _add_pawn_move(out, i, target, color)
                     elif target == ep:
@@ -547,7 +547,7 @@ func _pseudo_chess(b: Array, color: String, rights: String, ep: int) -> Array:
                 var nr := r + d.x
                 var nc := c + d.y
                 while _inside(nr, nc):
-                    var target := nr * 8 + nc
+                    var target: int = nr * 8 + nc
                     if b[target] == ".":
                         out.append({"from": i, "to": target})
                     elif _piece_color(b[target]) != color:
@@ -618,7 +618,7 @@ func _square_attacked(b: Array, target: int, by: String) -> bool:
         elif kind == "K":
             if max(abs(dr),abs(dc)) == 1: return true
         elif kind in ["B","R","Q"]:
-            var diagonal := abs(dr) == abs(dc) and dr != 0
+            var diagonal: bool = abs(dr) == abs(dc) and dr != 0
             var straight := (dr == 0) != (dc == 0)
             if (kind == "B" and not diagonal) or (kind == "R" and not straight) or (kind == "Q" and not (diagonal or straight)): continue
             var sr := signi(dr)
@@ -644,25 +644,25 @@ func _legal_checkers(b: Array, color: String) -> Array:
             var dirs := [-1] if color == "w" else [1]
             for dr in dirs:
                 for dc in [-1,1]:
-                    var nr := r+dr
-                    var nc := c+dc
+                    var nr: int = r+dr
+                    var nc: int = c+dc
                     if _inside(nr,nc) and b[nr*8+nc] == ".":
                         quiet.append({"from":i,"to":nr*8+nc,"captures":[]})
-                    var jr := r+dr*2
-                    var jc := c+dc*2
+                    var jr: int = r+dr*2
+                    var jc: int = c+dc*2
                     if _inside(jr,jc) and b[nr*8+nc] != "." and _checker_color(b[nr*8+nc]) != color and b[jr*8+jc] == ".":
                         captures.append({"from":i,"to":jr*8+jc,"captures":[nr*8+nc]})
         else:
             for dr in [-1,1]:
                 for dc in [-1,1]:
-                    var nr := r+dr
-                    var nc := c+dc
+                    var nr: int = r+dr
+                    var nc: int = c+dc
                     while _inside(nr,nc) and b[nr*8+nc] == ".":
                         quiet.append({"from":i,"to":nr*8+nc,"captures":[]})
                         nr += dr; nc += dc
                     if _inside(nr,nc) and _checker_color(b[nr*8+nc]) != color and b[nr*8+nc] != ".":
-                        var jr := nr+dr
-                        var jc := nc+dc
+                        var jr: int = nr+dr
+                        var jc: int = nc+dc
                         while _inside(jr,jc) and b[jr*8+jc] == ".":
                             captures.append({"from":i,"to":jr*8+jc,"captures":[nr*8+nc]})
                             jr += dr; jc += dc
