@@ -255,7 +255,7 @@ func _draw_buildings(parallax: float, base_y: float, tint: Color) -> void:
 
 func _draw_spotlight(origin: Vector2, target: Vector2, tint: Color) -> void:
     var side := Vector2(target.x - origin.x, target.y - origin.y).normalized().orthogonal() * 125.0
-    draw_polygon(PackedVector2Array([origin, target + side, target - side]), tint)
+    draw_colored_polygon(PackedVector2Array([origin, target + side, target - side]), tint)
 
 func _draw_shadow(pos: Vector2, alpha: float) -> void:
     draw_set_transform(pos + Vector2(0, 5), 0.0, Vector2(1.0, 0.22))
